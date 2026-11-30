@@ -343,3 +343,16 @@
   .mz-plan-card:hover { transform: none; }
 }
 @keyframes mz-fade-only { from { opacity: 0; } }
+
+/* Phones: never scroll sideways because of one wide element; media never overflow their box. */
+@layer base {
+  body { overflow-x: clip; }
+  img, video, svg, canvas { max-width: 100%; }
+}
+
+@layer components {
+  .mz-page-enter { animation: mz-enter 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mz-page-enter { animation: mz-fade-only 120ms ease-out both; }
+}

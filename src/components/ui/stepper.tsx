@@ -36,7 +36,7 @@ export function Stepper({
   const canInc = !disabled && value < max;
   const btn = cn(
     "inline-flex shrink-0 items-center justify-center transition-[background-color,color,transform] duration-150 ease-out",
-    "not-disabled:hover:bg-surface-muted not-disabled:active:translate-y-px",
+    "not-disabled:hover:bg-surface-muted not-disabled:active:scale-[0.97]",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
     "disabled:cursor-not-allowed",
     // When the whole stepper is disabled only the group fades (once); otherwise fade the unavailable button.

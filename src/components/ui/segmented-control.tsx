@@ -23,7 +23,7 @@ export interface SegmentedControlProps<T extends string> {
 export const segmentTrack = "gap-1.5 rounded-xl bg-surface-muted p-1.25";
 export const segmentItem = cn(
   "rounded-md p-2.5 text-center text-body-sm transition-[background-color,color,box-shadow,transform] duration-150 ease-out",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-px",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97]",
   "disabled:cursor-not-allowed disabled:opacity-50",
 );
 export const segmentActive = "bg-surface font-bold text-ink shadow-segment";

@@ -141,7 +141,7 @@ export function OptionCard({
         "flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-body text-ink",
         "transition-[background-color,border-color] duration-150 ease-out",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-        "not-disabled:active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50",
+        "not-disabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50",
         selected
           ? "border-selected-accent bg-brand-tint"
           : "border border-line bg-surface not-disabled:hover:border-line-strong",

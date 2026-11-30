@@ -6,9 +6,9 @@ import { cn } from "@/lib/cn";
 
 /** Shared interaction states (design-system §10). */
 export const interactive =
-  "transition-[color,background-color,border-color,box-shadow,opacity,transform,filter] duration-150 ease-out " +
+  "transition-[color,background-color,border-color,box-shadow,opacity,transform,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
-  "not-disabled:active:translate-y-px aria-disabled:active:translate-y-0 " +
+  "not-disabled:active:scale-[0.97] aria-disabled:active:scale-100 motion-reduce:active:scale-100 " +
   "disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 
 export const buttonVariants = cva(

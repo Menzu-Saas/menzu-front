@@ -531,7 +531,7 @@ function ProductRow({ product: p, onOpen, onAdd, blocked, favorite, onFavorite }
         "flex min-w-0 flex-1 gap-3 text-left transition-[border-color,transform] duration-150 ease-out",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         "lg:h-full lg:gap-3.5",
-        p.available ? "not-disabled:active:translate-y-px lg:hover:border-line-strong" : "cursor-not-allowed opacity-65",
+        p.available ? "not-disabled:active:scale-[0.985] lg:hover:border-line-strong" : "cursor-not-allowed opacity-65",
       )}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-1 lg:gap-1.25">

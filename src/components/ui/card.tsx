@@ -26,7 +26,7 @@ export const cardVariants = cva("border", {
     },
     interactive: {
       true: cn(
-        "cursor-pointer transition-[border-color,transform] duration-150 ease-out hover:border-line-strong active:translate-y-px",
+        "cursor-pointer transition-[border-color,transform] duration-150 ease-out hover:border-line-strong active:scale-[0.985]",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
       ),
       false: "",

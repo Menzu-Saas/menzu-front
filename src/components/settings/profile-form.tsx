@@ -245,7 +245,7 @@ export function ProfileForm({ restaurant, menuHost, addressLine }: ProfileFormPr
                   title={s.label}
                   onClick={() => set("primary_color", s.value)}
                   className={cn(
-                    "inline-flex size-9 items-center justify-center rounded-full border-2 transition-transform duration-150 ease-out active:translate-y-px",
+                    "inline-flex size-9 items-center justify-center rounded-full border-2 transition-transform duration-150 ease-out active:scale-[0.97]",
                     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                     active ? "border-ink" : "border-surface ring-1 ring-line",
                   )}
@@ -264,7 +264,7 @@ export function ProfileForm({ restaurant, menuHost, addressLine }: ProfileFormPr
               aria-controls="profile-color"
               onClick={() => setPickerOpen((open) => !open)}
               className={cn(
-                "inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition-transform duration-150 ease-out active:translate-y-px",
+                "inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition-transform duration-150 ease-out active:scale-[0.97]",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 pickerOpen || customColor ? "border-ink" : "border-surface ring-1 ring-line",
                 !customColor && "mz-color-wheel",
