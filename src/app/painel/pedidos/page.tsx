@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { OrdersBoard } from "@/components/orders/orders-board";
+import { AutoAcceptToggle } from "@/components/orders/auto-accept-toggle";
+import { MANAGEMENT_ROLES } from "@/lib/roles";
 import { formatDayLong } from "@/lib/order-board";
 import { ADMIN_ROLES } from "@/lib/role-home";
 import { requireMember } from "@/server/auth";
@@ -72,6 +74,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
   return (
     <div className="flex flex-col gap-4">
     <section aria-label="Buscar pedido" className="flex flex-col gap-2">
+      {(MANAGEMENT_ROLES as readonly string[]).includes(role) && <div className="flex justify-end"><AutoAcceptToggle initial={Boolean(info.auto_accept_orders)} /></div>}
       <form action="/painel/pedidos" role="search" className="flex w-full max-w-xl items-center gap-2 rounded-2xl border border-line bg-surface p-1.5 pl-3.5 focus-within:border-accent">
         <Search size={18} aria-hidden className="shrink-0 text-ink-muted" />
         <label htmlFor="busca-pedido" className="sr-only">Número do pedido ou referência</label>

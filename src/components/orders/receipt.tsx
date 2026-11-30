@@ -5,14 +5,15 @@ import { formatDateTime, PAYMENT_METHOD_LABEL } from "@/lib/order-board";
 import { formatPhone } from "@/lib/phone";
 import { PAYMENT_STATUS_BADGE } from "@/components/ui/status-badge";
 import type { OrderDetail, RestaurantPrintInfo } from "@/server/orders/queries";
+import { DEFAULT_PRINT_SETTINGS, groupReceiptItems, HIGHLIGHT_TEXT, stripAccents, type PrintSettings } from "@/lib/print-settings";
 
 /**
  * Print rules. 80mm roll, 4mm margins (72mm printable). In print, everything that neither is nor
  * contains the receipt is removed and the receipt's ancestors are flattened, so the admin shell around
  * this page (sidebar, paddings, card frames) never reaches the paper.
  */
-export const RECEIPT_PRINT_CSS = `
-@page { size: 80mm auto; margin: 4mm; }
+export const receiptPrintCss = (paper: "80" | "58" = "80") => `
+@page { size: ${paper}mm auto; margin: ${paper === "58" ? 2 : 4}mm; }
 @media print {
   html, body { background: var(--mz-print-paper) !important; color: var(--mz-print-ink) !important; }
   body :not(:has(.mz-receipt)):not(.mz-receipt):not(.mz-receipt *) { display: none !important; }
@@ -21,10 +22,12 @@ export const RECEIPT_PRINT_CSS = `
     border: 0 !important; box-shadow: none !important; background: none !important; width: auto !important;
     max-width: none !important; min-height: 0 !important; height: auto !important; overflow: visible !important;
   }
-  .mz-receipt { width: 72mm !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }
+  .mz-receipt { width: ${paper === "58" ? 54 : 72}mm !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }
+  .mz-receipt + .mz-receipt { break-before: page; }
   .mz-no-print { display: none !important; }
 }
 `;
+export const RECEIPT_PRINT_CSS = receiptPrintCss("80");
 
 const TYPE_LABEL = { DELIVERY: "ENTREGA", PICKUP: "RETIRADA", DINE_IN: "MESA" } as const;
 
@@ -45,8 +48,10 @@ function Leader({ left, right, strong = false }: { left: ReactNode; right: React
   );
 }
 
-export function Receipt({ order, restaurant }: { order: OrderDetail; restaurant: RestaurantPrintInfo }) {
+export function Receipt({ order, restaurant, settings = DEFAULT_PRINT_SETTINGS }: { order: OrderDetail; restaurant: RestaurantPrintInfo; settings?: PrintSettings }) {
   const tz = restaurant.timezone;
+  const t = (s: string) => (settings.removeAccents ? stripAccents(s) : s);
+  const items = settings.groupItems ? groupReceiptItems(order.items) : order.items;
   const restaurantAddress = [
     [restaurant.address_street, restaurant.address_number].filter(Boolean).join(", "),
     [restaurant.address_neighborhood, [restaurant.address_city, restaurant.address_state].filter(Boolean).join("/")]
@@ -59,10 +64,11 @@ export function Receipt({ order, restaurant }: { order: OrderDetail; restaurant:
   return (
     <article
       aria-label={`Comanda do pedido #${order.number}`}
-      className="mz-receipt w-[80mm] max-w-full bg-print-paper p-[4mm] font-mono text-caption leading-snug text-print-ink"
+      className={cn("mz-receipt max-w-full bg-print-paper font-mono text-caption leading-snug text-print-ink", settings.paper === "58" ? "w-[58mm] p-[2mm]" : "w-[80mm] p-[4mm]")}
     >
       <header className="text-center">
-        <p className="text-body font-medium uppercase">{restaurant.name}</p>
+        <p className="text-body font-medium uppercase">{t(restaurant.name)}</p>
+        {settings.header && <p className="font-medium">{t(settings.header)}</p>}
         {restaurantAddress.map((line) => (
           <p key={line}>{line}</p>
         ))}
@@ -74,14 +80,15 @@ export function Receipt({ order, restaurant }: { order: OrderDetail; restaurant:
         <p>{formatDateTime(order.created_at, tz)}</p>
         <p className="font-medium">
           {TYPE_LABEL[order.type]}
-          {order.type === "DINE_IN" && order.table_number != null && ` ${order.table_number}`}
+          {settings.showTable && order.type === "DINE_IN" && order.table_number != null && ` ${order.table_number}`}
         </p>
+        {settings.highlight[order.type] && <p className="my-1 border-2 border-print-ink py-1 text-body font-medium">*** {HIGHLIGHT_TEXT[order.type]} ***</p>}
         {order.scheduled_for && <p className="font-medium">AGENDADO: {formatDateTime(order.scheduled_for, tz)}</p>}
         {order.status === "CANCELLED" && <p className="font-medium">*** CANCELADO ***</p>}
       </div>
       <Rule />
       <div>
-        <p>Cliente: {order.customer_name}</p>
+        <p>Cliente: {t(order.customer_name)}</p>
         <p>Tel.: {formatPhone(order.customer_phone)}</p>
         {order.type === "DELIVERY" && a && (
           <>
@@ -97,19 +104,19 @@ export function Receipt({ order, restaurant }: { order: OrderDetail; restaurant:
       </div>
       <Rule />
       <div className="flex flex-col gap-1">
-        {order.items.map((item) => (
+        {items.map((item) => (
           <div key={item.id}>
             <Leader
-              left={`${item.quantity}x ${item.product_name}${item.variant_name ? ` (${item.variant_name})` : ""}`}
+              left={t(`${item.quantity}x ${item.product_name}${item.variant_name ? ` (${item.variant_name})` : ""}`)}
               right={formatMoney(item.total_cents)}
             />
             {item.addons.map((ad) => (
               <p key={ad.id} className="pl-[4mm]">
                 + {ad.quantity > 1 ? `${ad.quantity}x ` : ""}
-                {ad.option_name}
+                {t(ad.option_name)}{settings.addonGroupNames && ad.group_name ? ` (${t(ad.group_name)})` : ""}
               </p>
             ))}
-            {item.notes && <p className="pl-[4mm]">Obs.: {item.notes}</p>}
+            {item.notes && <p className="pl-[4mm]">Obs.: {t(item.notes)}</p>}
           </div>
         ))}
       </div>
@@ -146,11 +153,11 @@ export function Receipt({ order, restaurant }: { order: OrderDetail; restaurant:
       {order.notes && (
         <>
           <Rule />
-          <p>Obs. do pedido: {order.notes}</p>
+          <p>Obs. do pedido: {t(order.notes)}</p>
         </>
       )}
       <Rule />
-      <p className="text-center">Pedido via Menzu</p>
+      <p className="text-center">{settings.footer ? t(settings.footer) : "Pedido via Menzu"}</p>
     </article>
   );
 }

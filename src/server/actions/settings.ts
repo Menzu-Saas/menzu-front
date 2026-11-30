@@ -206,3 +206,17 @@ export async function deleteRestaurantAction(rid: string, confirmSlug: string): 
   revalidatePath("/", "layout");
   redirect("/painel");
 }
+
+/** Quick switch on the orders screen. The plan's feature is checked (and the database checks it again). */
+export async function setAutoAcceptAction(rid: string, on: boolean): Promise<SettingsResult> {
+  const member = await requireMemberOf(rid, MANAGEMENT_ROLES);
+  if (!member.ok) return member;
+  if (on) {
+    const supabase = await createSupabaseServerClient();
+    const { data } = await supabase.rpc("restaurant_entitlements", { p_restaurant_id: member.restaurantId });
+    if (!(data as { features?: Record<string, { enabled?: boolean }> } | null)?.features?.["orders.auto_accept"]?.enabled) {
+      return { ok: false, error: "O aceite automático não está liberado no seu plano." };
+    }
+  }
+  return updateRestaurant(member.restaurantId, { auto_accept_orders: Boolean(on) });
+}

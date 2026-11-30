@@ -2580,6 +2580,7 @@ export type Database = {
           auto_accept_orders: boolean
           service_fee_bps: number
           service_fee_enabled: boolean
+          print_settings: Json
           auto_print_orders: boolean
           accepts_dine_in: boolean
           accepts_pickup: boolean
@@ -2619,6 +2620,7 @@ export type Database = {
           auto_accept_orders?: boolean
           service_fee_bps?: number
           service_fee_enabled?: boolean
+          print_settings?: Json
           auto_print_orders?: boolean
           accepts_dine_in?: boolean
           accepts_pickup?: boolean
@@ -2658,6 +2660,7 @@ export type Database = {
           auto_accept_orders?: boolean
           service_fee_bps?: number
           service_fee_enabled?: boolean
+          print_settings?: Json
           auto_print_orders?: boolean
           accepts_dine_in?: boolean
           accepts_pickup?: boolean

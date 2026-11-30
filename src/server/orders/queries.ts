@@ -161,6 +161,8 @@ export interface RestaurantPrintInfo {
   /** Average prep time (minutes): scheduled orders due later than now + this are only accepted. */
   avg_prep_minutes: number;
   auto_print_orders?: boolean;
+  auto_accept_orders?: boolean;
+  print_settings?: unknown;
   phone: string | null;
   address_street: string | null;
   address_number: string | null;
@@ -174,7 +176,7 @@ export async function getRestaurantInfo(restaurantId: string): Promise<Restauran
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("restaurants")
-    .select("id, name, timezone, avg_prep_minutes, auto_print_orders, phone, address_street, address_number, address_neighborhood, address_city, address_state")
+    .select("id, name, timezone, avg_prep_minutes, auto_print_orders, auto_accept_orders, print_settings, phone, address_street, address_number, address_neighborhood, address_city, address_state")
     .eq("id", restaurantId)
     .single();
   if (error) throw new Error(`Failed to load restaurant: ${error.message}`);

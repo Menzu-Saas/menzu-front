@@ -49,6 +49,7 @@ export default async function ConfiguracoesPage() {
           {[["perfil", "Perfil"], ["operacao", "Pedidos"], ["pagamentos", "Pagamentos"], ["horarios", "Horários"], ["endereco", "Endereço"]].map(([id, label]) => (
             <a key={id} href={`#${id}-title`} className="mz-press shrink-0 rounded-full border border-line bg-surface px-3.5 py-1.5 text-body-sm font-bold text-ink-secondary hover-fine:bg-surface-muted">{label}</a>
           ))}
+          <a href="/painel/configuracoes/impressao" className="mz-press shrink-0 rounded-full border border-brand-soft-border bg-brand-soft px-3.5 py-1.5 text-body-sm font-bold text-brand">Impressão →</a>
         </nav>
         <div className="grid items-start gap-4.5 xl:grid-cols-2">
           <ProfileForm restaurant={restaurant} menuHost={url.replace(/^https?:\/\//, "")} addressLine={addressLine} />
