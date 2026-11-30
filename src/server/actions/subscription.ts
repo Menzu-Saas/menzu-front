@@ -7,9 +7,10 @@ import { subscribeSchema, type SubscribeInput } from "@/lib/schemas/subscription
 import { requireMemberOf } from "@/server/auth";
 import { AsaasError } from "@/server/payments/asaas-client";
 import { brasiliaDate } from "@/server/payments/asaas-provider";
-import { menzuAsaasClient, openInvoiceUrl } from "@/server/payments/asaas-subscription";
+import { menzuAsaasClient, openInvoiceUrl, processSubscriptionCancellations } from "@/server/payments/asaas-subscription";
 import { asaasStore } from "@/server/payments/asaas-store";
-import { ensureWebhook } from "@/server/payments/asaas-webhook-setup";
+import { ASAAS_PLAN_EVENTS, ensureWebhook } from "@/server/payments/asaas-webhook-setup";
+import { parseMenzuError } from "@/lib/order-errors";
 
 export type SubscribeResult = { ok: true; invoiceUrl: string | null } | { ok: false; error?: string; fieldErrors?: FieldErrors };
 
@@ -70,7 +71,33 @@ export async function subscribePlanAction(rid: string, input: SubscribeInput): P
     return { ok: false, error: "A assinatura foi criada, mas não conseguimos registrá-la. Fale com o suporte antes de tentar de novo." };
   }
   // The Menzu account must notify payments too (best effort; the sweeper covers it).
-  await ensureWebhook(client, { appUrl: publicAppUrl(), token: process.env.ASAAS_WEBHOOK_TOKEN, email: parsed.data.email }).catch(() => null);
+  await ensureWebhook(client, { appUrl: publicAppUrl(), token: process.env.ASAAS_WEBHOOK_TOKEN, email: parsed.data.email, events: ASAAS_PLAN_EVENTS }).catch(() => null);
   revalidatePath("/painel/plano");
   return { ok: true, invoiceUrl: await openInvoiceUrl(client, subscriptionId).catch(() => null) };
+}
+
+export type CancelSubscriptionResult =
+  | { ok: true; mode: "refunded_now" | "at_period_end" | "pending_cancelled"; periodEnd: string | null }
+  | { ok: false; error: string };
+
+/**
+ * Cancels the plan. OWNER only. Within 7 days of the first payment the money is returned and the plan ends now;
+ * after that it runs until the paid period ends. The database decides and queues the Asaas side, which is sent
+ * right away and retried by the reconciler if Asaas is down.
+ */
+export async function cancelSubscriptionAction(rid: string): Promise<CancelSubscriptionResult> {
+  const member = await requireMemberOf(rid, ["OWNER"]);
+  if (!member.ok) return { ok: false, error: member.error ?? "Sem permissão." };
+  const db = asaasStore();
+  const { data, error } = await db.rpc("cancel_restaurant_subscription", { p_restaurant_id: member.restaurantId, p_actor_id: member.user.id });
+  if (error) {
+    const parsed = parseMenzuError(error);
+    if (parsed.code === "UNKNOWN") console.error("[subscription] cancel failed", { restaurant: member.restaurantId });
+    return { ok: false, error: parsed.code === "UNKNOWN" ? "Não foi possível cancelar agora. Tente novamente." : parsed.message };
+  }
+  await processSubscriptionCancellations(db, menzuAsaasClient()).catch(() => null);
+  revalidatePath("/painel/plano");
+  const result = (data ?? {}) as { mode?: string; period_end?: string | null };
+  const mode = result.mode === "refunded_now" || result.mode === "pending_cancelled" ? result.mode : "at_period_end";
+  return { ok: true, mode, periodEnd: result.period_end ?? null };
 }

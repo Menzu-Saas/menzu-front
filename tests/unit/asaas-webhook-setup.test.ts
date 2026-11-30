@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 import { AsaasProvider } from "@/server/payments/asaas-provider";
 import { AsaasClient } from "@/server/payments/asaas-client";
 import { cancelProviderCharges } from "@/server/payments/cancel";
-import { asaasWebhookUrl, ensureWebhook } from "@/server/payments/asaas-webhook-setup";
+import { ASAAS_PAYMENT_EVENTS, ASAAS_PLAN_EVENTS, asaasWebhookUrl, ensureWebhook } from "@/server/payments/asaas-webhook-setup";
 
 const token = "t".repeat(40);
 const config = { appUrl: "https://app.menzu.com.br/qualquer", token, email: "dono@example.com" };
@@ -26,9 +26,25 @@ describe("webhook da subconta", () => {
     const c = client();
     expect(await ensureWebhook(c as never, config)).toBe("CREATED");
     expect(c.createWebhook).toHaveBeenCalledWith(expect.objectContaining({ url: "https://app.menzu.com.br/api/webhooks/asaas", authToken: token, email: "dono@example.com" }));
-    const again = client([{ url: "https://app.menzu.com.br/api/webhooks/asaas" }]);
+    const again = client([{ url: "https://app.menzu.com.br/api/webhooks/asaas", events: [...ASAAS_PAYMENT_EVENTS] } as never]);
     expect(await ensureWebhook(again as never, config)).toBe("EXISTS");
     expect(again.createWebhook).not.toHaveBeenCalled();
+  });
+
+  it("conta do Menzu também recebe os eventos de assinatura", async () => {
+    const c = client();
+    expect(await ensureWebhook(c as never, { ...config, events: ASAAS_PLAN_EVENTS })).toBe("CREATED");
+    expect(c.createWebhook.mock.calls[0]![0].events).toEqual(expect.arrayContaining(["PAYMENT_REFUNDED", "SUBSCRIPTION_DELETED", "SUBSCRIPTION_INACTIVATED"]));
+  });
+
+  it("atualiza um webhook já existente que não tem todos os eventos", async () => {
+    const c = { ...client([{ url: "https://app.menzu.com.br/api/webhooks/asaas", events: ["PAYMENT_RECEIVED"] } as never]), updateWebhook: vi.fn().mockResolvedValue({ id: "w0" }) };
+    expect(await ensureWebhook(c as never, { ...config, events: ASAAS_PLAN_EVENTS })).toBe("UPDATED");
+    expect(c.updateWebhook).toHaveBeenCalledWith("w0", { events: ASAAS_PLAN_EVENTS, enabled: true, interrupted: false });
+    expect(c.createWebhook).not.toHaveBeenCalled();
+    const full = { ...client([{ url: "https://app.menzu.com.br/api/webhooks/asaas", events: [...ASAAS_PLAN_EVENTS] } as never]), updateWebhook: vi.fn() };
+    expect(await ensureWebhook(full as never, { ...config, events: ASAAS_PLAN_EVENTS })).toBe("EXISTS");
+    expect(full.updateWebhook).not.toHaveBeenCalled();
   });
 
   it("não envia nada ao Asaas sem endereço público ou token válido", async () => {
