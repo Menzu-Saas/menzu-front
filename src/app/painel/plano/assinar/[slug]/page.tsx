@@ -43,7 +43,7 @@ export default async function SubscribePlanPage({ params }: { params: Promise<{ 
           </li>)}
         </ul>
         <div className="mt-auto border-t border-white/25 pt-4">
-          <p className="flex items-baseline justify-between gap-3"><span className="text-white/85">Total por mês</span><span className="text-3xl font-extrabold tabular-nums">{price}</span></p>
+          <p className="flex items-baseline justify-between gap-3"><span className="text-white/85">Total por mês</span><span className="text-5xl font-extrabold tracking-tight tabular-nums">{price}</span></p>
           <p className="mt-1 text-caption text-white/80">Cobrança mensal. Cancele quando quiser; reembolso integral em até 7 dias do primeiro pagamento.</p>
         </div>
       </section>
