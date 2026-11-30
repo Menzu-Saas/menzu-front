@@ -1,14 +1,15 @@
 "use client";
 
 import { CircleAlert, CopyCheck, Plus, X } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Button, Icon, IconButton, Input, Switch } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { WEEKDAYS } from "@/lib/schemas/restaurant";
 import { MAX_INTERVALS_PER_DAY, type HourInterval } from "@/lib/schemas/settings";
 import { updateHoursAction } from "@/server/actions/settings";
 import type { HourRow } from "@/server/queries/settings";
-import { SaveButton, SettingsSection, useSave } from "./shared";
+import { SettingsSection } from "./shared";
+import { useSectionSave } from "./save-all";
 import { useRestaurantId } from "@/components/admin/current-restaurant";
 
 interface Interval {
@@ -61,10 +62,14 @@ export function HoursForm({ hours }: { hours: HourRow[] }) {
   const [initial] = useState(() => toDays(hours));
   const [days, setDays] = useState<Day[]>(initial);
   const [savedSig, setSavedSig] = useState(() => signature(initial));
-  const { pending, errors, setErrors, save } = useSave();
   const dirty = signature(days) !== savedSig;
   const { refs, list } = flatten(days);
   const noHours = list.length === 0;
+  const { errors, setErrors, submit } = useSectionSave("horarios", "Horários", {
+    dirty,
+    run: () => updateHoursAction(rid, { hours: list }),
+    onSaved: () => setSavedSig(signature(days)),
+  });
 
   /** Errors keyed by interval key (from "hours.<index>.<field>"). */
   const intervalErrors = new Map<number, string>();
@@ -89,11 +94,12 @@ export function HoursForm({ hours }: { hours: HourRow[] }) {
     setErrors({});
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const sig = signature(days);
-    const success = noHours ? "Horários salvos. Sem horários, a loja não recebe pedidos." : "Horários salvos.";
-    save(() => updateHoursAction(rid, { hours: list }), success, () => setSavedSig(sig));
+  /** Quick presets: fills every day at once (still saved with the single button). */
+  function applyPreset(open: number[], opens: string, closes: string) {
+    setDays((list) => list.map((d) => open.includes(d.weekday)
+      ? { ...d, open: true, intervals: [{ key: key(), opens_at: opens, closes_at: closes }] }
+      : { ...d, open: false, intervals: [] }));
+    setErrors({});
   }
 
   return (
@@ -104,6 +110,18 @@ export function HoursForm({ hours }: { hours: HourRow[] }) {
       className="xl:col-span-2"
     >
       <form noValidate onSubmit={submit} className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Modelos de horário">
+          <span className="text-caption font-bold text-ink-muted">Preencher rápido:</span>
+          {[
+            { label: "Todos os dias 11h–23h", days: [0, 1, 2, 3, 4, 5, 6], opens: "11:00", closes: "23:00" },
+            { label: "Seg a sáb 11h–23h", days: [1, 2, 3, 4, 5, 6], opens: "11:00", closes: "23:00" },
+            { label: "Noite 18h–02h", days: [0, 1, 2, 3, 4, 5, 6], opens: "18:00", closes: "02:00" },
+          ].map((preset) => (
+            <Button key={preset.label} variant="outline" size="sm" className="mz-press" onClick={() => applyPreset(preset.days, preset.opens, preset.closes)}>
+              {preset.label}
+            </Button>
+          ))}
+        </div>
         <ul className="flex flex-col">
           {days.map((d) => {
             const day = WEEKDAYS[d.weekday].label;
@@ -224,7 +242,6 @@ export function HoursForm({ hours }: { hours: HourRow[] }) {
             </p>
           </div>
         )}
-        <SaveButton pending={pending} dirty={dirty} label={noHours && dirty ? "Salvar sem horários" : undefined} />
       </form>
     </SettingsSection>
   );

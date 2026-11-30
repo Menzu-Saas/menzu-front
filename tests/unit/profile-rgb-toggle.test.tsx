@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CurrentRestaurantProvider } from "@/components/admin/current-restaurant";
 import { ProfileForm } from "@/components/settings/profile-form";
+import { SettingsSaveProvider } from "@/components/settings/save-all";
 import type { RestaurantSettings } from "@/server/queries/settings";
 
 // As ações de servidor não rodam no jsdom; este teste cobre só a abertura do seletor.
@@ -15,7 +16,7 @@ const restaurant = {
 } as unknown as RestaurantSettings;
 
 const setup = () => {
-  render(<CurrentRestaurantProvider restaurantId={restaurant.id}><ProfileForm restaurant={restaurant} menuHost="exemplo.test" addressLine="" /></CurrentRestaurantProvider>);
+  render(<CurrentRestaurantProvider restaurantId={restaurant.id}><SettingsSaveProvider><ProfileForm restaurant={restaurant} menuHost="exemplo.test" addressLine="" /></SettingsSaveProvider></CurrentRestaurantProvider>);
   return userEvent.setup();
 };
 const picker = () => screen.queryByRole("group", { name: "Seletor de cores" });

@@ -1,7 +1,7 @@
 "use client";
 
 import { AtSign, Check, CircleAlert, LoaderCircle, Phone, Plus, Store } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormField, Icon, ImagePlaceholder, Input, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatPhone } from "@/lib/phone";
@@ -11,7 +11,8 @@ import { checkSlugAction, suggestSlugAction, updateProfileAction } from "@/serve
 import type { RestaurantSettings } from "@/server/queries/settings";
 import { ImageField } from "./image-field";
 import { ColorPicker } from "./color-picker";
-import { maskPhone, SaveButton, SettingsSection, useSave } from "./shared";
+import { maskPhone, SettingsSection } from "./shared";
+import { useSectionSave } from "./save-all";
 import { useRestaurantId } from "@/components/admin/current-restaurant";
 
 type SlugState = "idle" | "checking" | "available" | "taken" | "invalid";
@@ -40,7 +41,6 @@ export function ProfileForm({ restaurant, menuHost, addressLine }: ProfileFormPr
   const [logo, setLogo] = useState(restaurant.logo_url);
   const [banner, setBanner] = useState(restaurant.banner_url);
   const [checked, setChecked] = useState<{ slug: string; available: boolean } | null>(null);
-  const { pending, errors, save, clear } = useSave();
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
 
   const slugState: SlugState =
@@ -53,6 +53,10 @@ export function ProfileForm({ restaurant, menuHost, addressLine }: ProfileFormPr
             ? "available"
             : "taken"
           : "checking";
+  const { errors, clear, submit } = useSectionSave("perfil", "Perfil", {
+    dirty, blocked: slugState === "taken" || slugState === "checking" || slugState === "invalid",
+    run: () => updateProfileAction(rid, form),
+  });
 
   useEffect(() => {
     if (form.slug === restaurant.slug || !SLUG_PATTERN.test(form.slug)) return;
@@ -105,10 +109,6 @@ export function ProfileForm({ restaurant, menuHost, addressLine }: ProfileFormPr
     clear(key);
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    save(() => updateProfileAction(rid, form), "Perfil da loja salvo.");
-  }
 
   // Cor escolhida fora das prontas: a última bolinha passa a mostrá-la.
   const customColor = form.primary_color && !BRAND_SWATCHES.some((s) => s.value === form.primary_color) ? form.primary_color : null;
@@ -285,7 +285,6 @@ export function ProfileForm({ restaurant, menuHost, addressLine }: ProfileFormPr
           )}
         </fieldset>
 
-        <SaveButton pending={pending} dirty={dirty && slugState !== "taken" && slugState !== "checking"} />
       </form>
     </SettingsSection>
   );

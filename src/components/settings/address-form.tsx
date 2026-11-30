@@ -1,12 +1,13 @@
 "use client";
 
 import { MapPin } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import { FormField, Input } from "@/components/ui";
 import { onlyDigits } from "@/lib/phone";
 import { updateAddressAction } from "@/server/actions/settings";
 import type { RestaurantSettings } from "@/server/queries/settings";
-import { maskCep, SaveButton, SettingsSection, useSave } from "./shared";
+import { maskCep, SettingsSection } from "./shared";
+import { useSectionSave } from "./save-all";
 import { useRestaurantId } from "@/components/admin/current-restaurant";
 
 export function AddressForm({ restaurant }: { restaurant: RestaurantSettings }) {
@@ -21,9 +22,9 @@ export function AddressForm({ restaurant }: { restaurant: RestaurantSettings }) 
     address_state: restaurant.address_state ?? "",
   };
   const [form, setForm] = useState(initial);
-  const { pending, errors, save, clear } = useSave();
   const lastCep = useRef(onlyDigits(initial.address_cep));
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const { errors, clear, submit } = useSectionSave("endereco", "Endereço", { dirty, run: () => updateAddressAction(rid, form) });
 
   function set<K extends keyof typeof form>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -51,10 +52,6 @@ export function AddressForm({ restaurant }: { restaurant: RestaurantSettings }) 
     }
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    save(() => updateAddressAction(rid, form), "Endereço salvo.");
-  }
 
   const field = (key: keyof typeof form, label: string, props: Partial<Parameters<typeof Input>[0]> = {}) => (
     <FormField label={label} htmlFor={`addr-${key}`} error={errors[key]}>
@@ -98,7 +95,6 @@ export function AddressForm({ restaurant }: { restaurant: RestaurantSettings }) 
             />
           </FormField>
         </div>
-        <SaveButton pending={pending} dirty={dirty} />
       </form>
     </SettingsSection>
   );

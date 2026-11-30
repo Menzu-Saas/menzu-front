@@ -30,6 +30,8 @@ export interface RestaurantSettings {
   accepts_dine_in: boolean;
   accepts_scheduling: boolean;
   payment_methods: PaymentMethod[];
+  auto_accept_orders: boolean;
+  auto_print_orders: boolean;
 }
 
 export interface HourRow {
@@ -39,7 +41,7 @@ export interface HourRow {
 }
 
 const COLUMNS =
-  "id, slug, name, description, phone, whatsapp, instagram, logo_url, banner_url, primary_color, address_cep, address_street, address_number, address_complement, address_neighborhood, address_city, address_state, status, min_order_cents, avg_prep_minutes, default_delivery_fee_cents, accepts_delivery, accepts_pickup, accepts_dine_in, accepts_scheduling, payment_methods";
+  "id, slug, name, description, phone, whatsapp, instagram, logo_url, banner_url, primary_color, address_cep, address_street, address_number, address_complement, address_neighborhood, address_city, address_state, status, min_order_cents, avg_prep_minutes, default_delivery_fee_cents, accepts_delivery, accepts_pickup, accepts_dine_in, accepts_scheduling, payment_methods, auto_accept_orders, auto_print_orders";
 
 /** Everything the settings screen edits, for the current restaurant (RLS: members). */
 export async function getRestaurantSettings(restaurantId: string): Promise<RestaurantSettings | null> {

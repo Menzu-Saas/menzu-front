@@ -105,16 +105,19 @@ export function SwitchRow({
   id,
   label,
   hint,
+  icon,
   control,
 }: {
   id: string;
   label: string;
   hint?: string;
+  icon?: ReactNode;
   control: ReactNode;
 }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <label htmlFor={id} className="flex min-w-0 flex-col">
+      {icon}
+      <label htmlFor={id} className="flex min-w-0 flex-1 flex-col">
         <span className="text-body-sm font-semibold text-ink">{label}</span>
         {hint && <span className="text-caption text-ink-muted">{hint}</span>}
       </label>

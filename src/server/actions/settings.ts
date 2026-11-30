@@ -2,7 +2,6 @@
 
 import { slugCandidates } from "@/lib/slug";
 import { revalidatePath } from "next/cache";
-import { BETA_UNAVAILABLE } from "@/lib/beta-unavailable";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -109,6 +108,13 @@ export async function updateOperationAction(rid: string, input: OperationInput):
   const { restaurantId } = member;
   const parsed = operationSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
+  if (parsed.data.auto_accept_orders || parsed.data.auto_print_orders) {
+    const supabase = await createSupabaseServerClient();
+    const { data } = await supabase.rpc("restaurant_entitlements", { p_restaurant_id: restaurantId });
+    const features = (data as { features?: Record<string, { enabled?: boolean }> } | null)?.features ?? {};
+    if (parsed.data.auto_accept_orders && !features["orders.auto_accept"]?.enabled) return { ok: false, fieldErrors: { auto_accept_orders: "Aceite automático faz parte do plano Premium." } };
+    if (parsed.data.auto_print_orders && !features["print.auto"]?.enabled) return { ok: false, fieldErrors: { auto_print_orders: "Impressão automática faz parte do plano Premium." } };
+  }
   return updateRestaurant(restaurantId, parsed.data);
 }
 
@@ -117,7 +123,6 @@ export async function updatePaymentsAction(rid: string, input: PaymentsInput): P
   if (!member.ok) return member;
   const parsed = paymentsSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  if (parsed.data.payment_methods.some((method) => method !== "CASH")) return {ok:false,error:BETA_UNAVAILABLE};
   return updateRestaurant(member.restaurantId, parsed.data);
 }
 

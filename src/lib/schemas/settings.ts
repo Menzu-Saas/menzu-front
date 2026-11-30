@@ -124,6 +124,8 @@ export const operationSchema = z
     accepts_pickup: z.boolean(),
     accepts_dine_in: z.boolean(),
     accepts_scheduling: z.boolean(),
+    auto_accept_orders: z.boolean().optional(),
+    auto_print_orders: z.boolean().optional(),
   })
   .refine((v) => v.accepts_delivery || v.accepts_pickup || v.accepts_dine_in, {
     error: "Mantenha pelo menos um tipo de pedido ativo.",
