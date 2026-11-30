@@ -100,8 +100,8 @@ export function PickupBoard({ restaurantId, restaurantName, initial, showPanelLi
 
   return <div className="flex min-h-full flex-1 flex-col">
     <OpsHeader eyebrow="Retirada" restaurantName={restaurantName} connection="live" clock="" showPanelLink={showPanelLink} />
-    <main className="mx-auto grid w-full max-w-container flex-1 gap-5 px-4 py-5 sm:px-5 lg:grid-cols-[360px_1fr]">
-      <section aria-labelledby="scan-title" className="flex flex-col gap-4 self-start rounded-3xl border border-line bg-surface p-5 lg:sticky lg:top-20">
+    <main className="mx-auto grid w-full max-w-container flex-1 gap-5 px-4 py-5 sm:px-5">
+      <section aria-labelledby="scan-title" className="flex flex-col gap-4 self-start rounded-3xl border border-line bg-surface p-5 md:hidden">
         <h2 id="scan-title" className="flex items-center gap-2 text-subheading"><ScanLine size={20} className="text-brand" aria-hidden /> Conferir retirada</h2>
         <div className="relative aspect-square overflow-hidden rounded-2xl bg-inverse">
           <video ref={cameraRef} muted playsInline className={cn("size-full object-cover", cameraState !== "on" && "hidden")} />
