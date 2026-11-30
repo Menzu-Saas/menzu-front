@@ -13,7 +13,7 @@ type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const db = async () => (await createSupabaseServerClient()) as unknown as SupabaseClient;
 
 // ---------- Couriers ----------
-export const courierSchema = z.object({
+const courierSchema = z.object({
   name: z.string().trim().min(2, "Informe o nome.").max(80),
   phone: z.string().transform(onlyDigits).refine(isValidBrPhone, "Informe um telefone com DDD."),
   vehicle: z.enum(["moto", "bicicleta", "carro", "a_pe"]),
