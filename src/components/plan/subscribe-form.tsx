@@ -9,7 +9,7 @@ import type { SubscribeInput } from "@/lib/schemas/subscription";
 import { subscribePlanAction } from "@/server/actions/subscription";
 
 /** Billing details for the monthly plan. They go to Asaas, which shows the invoice (Pix, boleto or card). */
-export function SubscribeForm({ planSlug, planName, priceLabel }: { planSlug: string; planName: string; priceLabel: string }) {
+export function SubscribeForm({ planSlug, planName, priceLabel, cycle = "monthly" }: { planSlug: string; planName: string; priceLabel: string; cycle?: "monthly" | "yearly" }) {
   const rid = useRestaurantId();
   const [form, setForm] = useState({ name: "", email: "", cpfCnpj: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -18,7 +18,7 @@ export function SubscribeForm({ planSlug, planName, priceLabel }: { planSlug: st
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const payload: SubscribeInput = { planSlug, ...form };
+    const payload: SubscribeInput = { planSlug, cycle, ...form };
     setErrors({});
     startTransition(safely(async () => {
       const res = await subscribePlanAction(rid, payload);
@@ -51,7 +51,7 @@ export function SubscribeForm({ planSlug, planName, priceLabel }: { planSlug: st
       <Input value={form.email} maxLength={120} inputMode="email" autoComplete="email" disabled={pending} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
     </FormField>
     {errors._form && <p role="alert" className="text-caption font-semibold text-danger">{errors._form}</p>}
-    <Button type="submit" loading={pending}>Assinar por {priceLabel}/mês</Button>
+    <Button type="submit" loading={pending}>Assinar por {priceLabel}{cycle === "yearly" ? "/ano" : "/mês"}</Button>
     <p className="text-caption text-ink-muted">Você paga por Pix, boleto ou cartão na página segura do Asaas. Os dados de cobrança não ficam salvos no Menzu.</p>
   </form>;
 }
