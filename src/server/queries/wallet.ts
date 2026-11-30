@@ -25,6 +25,10 @@ export async function movementsPage(client: AsaasClient, page: number, startDate
 
 /** The Pix key that receives withdrawals, without the key itself. */
 export async function payoutAccount(restaurantId: string): Promise<{ hint: string; availableAt: string } | null> {
-  const { data } = await asaasStore().from("restaurant_payout_accounts").select("key_hint,available_at").eq("restaurant_id", restaurantId).maybeSingle();
-  return data ? { hint: data.key_hint, availableAt: data.available_at } : null;
+  try {
+    const { data } = await asaasStore().from("restaurant_payout_accounts").select("key_hint,available_at").eq("restaurant_id", restaurantId).maybeSingle();
+    return data ? { hint: data.key_hint, availableAt: data.available_at } : null;
+  } catch {
+    return null;
+  }
 }

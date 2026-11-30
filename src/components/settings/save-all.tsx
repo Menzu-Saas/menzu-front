@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { Save } from "lucide-react";
 import { Button, notify } from "@/components/ui";
 import { safely } from "@/components/admin/safely";
 import type { FieldErrors } from "@/lib/schemas/auth";
@@ -70,8 +71,16 @@ export function SettingsSaveProvider({ children }: { children: ReactNode }) {
 
   return <SaveAllContext.Provider value={value}>
     {children}
+    {/* Phones: a round button in the bottom-right corner, above the content. */}
+    {labels.length > 0 && <button type="button" onClick={saveAll} disabled={blocked || pending}
+      aria-label={`Salvar alterações: ${labels.join(", ")}`}
+      className="mz-check-pop fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 inline-flex size-14 items-center justify-center rounded-full bg-inverse text-white shadow-cta transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.94] disabled:opacity-60 sm:hidden">
+      {pending ? <span aria-hidden className="size-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Save size={22} aria-hidden />}
+      <span aria-hidden className="absolute -top-1 -right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1 text-caption font-extrabold">{labels.length}</span>
+    </button>}
+    {/* Tablet and desktop: the bar at the bottom of the page. */}
     <div aria-live="polite" className={cn(
-      "pointer-events-none sticky bottom-3 z-30 mt-2 flex justify-center transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
+      "pointer-events-none sticky bottom-3 z-30 mt-2 hidden justify-center transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] sm:flex",
       labels.length ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
     )}>
       {labels.length > 0 && <div className="pointer-events-auto flex w-full max-w-2xl flex-wrap items-center justify-between gap-3 rounded-2xl bg-inverse px-4 py-3 text-white shadow-cta sm:flex-nowrap">

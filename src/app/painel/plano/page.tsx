@@ -38,6 +38,20 @@ function statusLine(e: Entitlements): string {
   }
 }
 
+/**
+ * First approved plan payment, only to pick the text of the cancel dialog (the database decides the refund again).
+ * Never breaks the page: without the server key (local) or on a failure, it is simply unknown.
+ */
+async function firstPaidAt(restaurantId: string): Promise<string | null> {
+  try {
+    const { data } = await asaasStore().from("subscription_payments").select("paid_at").eq("restaurant_id", restaurantId)
+      .eq("provider", "asaas").eq("status", "approved").order("paid_at", { ascending: true }).limit(1).maybeSingle();
+    return data?.paid_at ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Monthly plan: current plan with usage, what the next plan adds, the plans and a custom plan. OWNER only. */
 export default async function PlanPage() {
   const { restaurantId } = await requireMember(["OWNER"]);
@@ -47,9 +61,7 @@ export default async function PlanPage() {
     supabase.from("plans").select("id,slug,name,description,price_monthly_cents,sort_order").eq("is_active", true).eq("is_public", true).order("sort_order"),
     supabase.from("plan_features").select("plan_id,feature_key,enabled,limit_value").eq("enabled", true),
     supabase.from("restaurant_subscriptions").select("pending_plan_id,pending_provider_subscription_id,provider,status,cancel_at_period_end,current_period_end").eq("restaurant_id", restaurantId).maybeSingle(),
-    // Only to pick the text of the cancel dialog; the database decides the refund again.
-    asaasStore().from("subscription_payments").select("paid_at").eq("restaurant_id", restaurantId).eq("provider", "asaas").eq("status", "approved")
-      .order("paid_at", { ascending: true }).limit(1).maybeSingle(),
+    firstPaidAt(restaurantId),
   ]);
   const e = (ent.data ?? {}) as Entitlements;
   const catalog = buildPlanCatalog((plans.data ?? []) as PlanRow[], (features.data ?? []) as PlanFeatureRow[]);
@@ -59,7 +71,7 @@ export default async function PlanPage() {
     ? await openInvoiceUrl(client, sub.data.pending_provider_subscription_id).catch(() => null) : null;
 
   const paidPlan = sub.data?.provider === "asaas" && (sub.data.status === "active" || sub.data.status === "past_due");
-  const paidAt = firstPaid.data?.paid_at ? new Date(firstPaid.data.paid_at).getTime() : null;
+  const paidAt = firstPaid ? new Date(firstPaid).getTime() : null;
   // eslint-disable-next-line react-hooks/purity -- server component, rendered per request
   const refundable = paidAt !== null && Date.now() - paidAt < 7 * 24 * 60 * 60 * 1000;
 
