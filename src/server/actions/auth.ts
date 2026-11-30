@@ -89,8 +89,9 @@ export async function signUpAction(form: FormData): Promise<AuthActionResult> {
   });
   if (error) {
     if (error.code === "weak_password") return invalid({ password: authErrorMessage(error) });
+    // Same answer as a new account, so nobody can find out which e-mails are registered.
     if (error.code === "user_already_exists" || error.code === "email_exists") {
-      return invalid({ email: authErrorMessage(error) });
+      return { ok: true, status: "check_email", email: parsed.data.email };
     }
     return failure(authErrorMessage(error));
   }

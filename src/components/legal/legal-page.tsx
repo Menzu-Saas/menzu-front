@@ -5,16 +5,23 @@ import type { ReactNode } from "react";
  * Company details used by the legal pages. Replace the bracketed values before publishing: until then the
  * pages show a draft notice.
  */
+const env = (name: string, fallback: string) => process.env[name]?.trim() || fallback;
+
 export const LEGAL = {
-  company: "[RAZÃO SOCIAL DO MENZU]",
-  cnpj: "[CNPJ]",
-  address: "[ENDEREÇO COMPLETO]",
-  email: "[E-MAIL DE CONTATO]",
-  dpo: "[NOME DO ENCARREGADO DE DADOS]",
-  dpoEmail: "[E-MAIL DO ENCARREGADO]",
-  forum: "[CIDADE/UF]",
-  updatedAt: "26 de novembro de 2026",
+  company: env("MENZU_LEGAL_COMPANY", "[RAZÃO SOCIAL DO MENZU]"),
+  cnpj: env("MENZU_LEGAL_CNPJ", "[CNPJ]"),
+  address: env("MENZU_LEGAL_ADDRESS", "[ENDEREÇO COMPLETO]"),
+  email: env("MENZU_LEGAL_EMAIL", "[E-MAIL DE CONTATO]"),
+  dpo: env("MENZU_LEGAL_DPO", "[NOME DO ENCARREGADO DE DADOS]"),
+  dpoEmail: env("MENZU_LEGAL_DPO_EMAIL", "[E-MAIL DO ENCARREGADO]"),
+  forum: env("MENZU_LEGAL_FORUM", "[CIDADE/UF]"),
+  updatedAt: "30 de novembro de 2026",
 };
+
+/** Company line shown wherever the customer may need it (legal pages, checkout of a plan). */
+export function CompanyLine({ className }: { className?: string }) {
+  return <p className={className ?? "text-caption text-ink-muted"}>{LEGAL.company} · CNPJ {LEGAL.cnpj} · {LEGAL.email}</p>;
+}
 
 export const LEGAL_IS_DRAFT = Object.values(LEGAL).some((value) => value.startsWith("["));
 
@@ -30,6 +37,10 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
         Versão preliminar. Os dados da empresa entre colchetes ainda serão preenchidos, e o texto passará por revisão jurídica.
       </p>}
       {children}
+      <footer className="mt-10 border-t border-line pt-5">
+        <CompanyLine />
+        <p className="mt-1 text-caption text-ink-muted"><Link className="font-bold text-brand" href="/conta/dados">Ver, baixar ou excluir meus dados</Link></p>
+      </footer>
     </article>
   </main>;
 }

@@ -9,6 +9,7 @@ import { storeHoursInfo } from "@/lib/dashboard";
 import { ADMIN_ROLES } from "@/lib/role-home";
 import { getMemberships, requireMember } from "@/server/auth";
 import { countPendingOrders, getRestaurantClock } from "@/server/queries/dashboard";
+import { TrialBanner } from "@/components/plan/trial-banner";
 
 /** Admin shell for every /painel route: OWNER, MANAGER and ATTENDANT (others go to their own home). */
 export default async function PainelLayout({ children }: { children: ReactNode }) {
@@ -42,6 +43,7 @@ export default async function PainelLayout({ children }: { children: ReactNode }
   return (
     <CurrentRestaurantProvider restaurantId={restaurantId}>
       <AdminShell role={role} pendingOrders={pendingOrders} brand={brand} footer={footer}>
+        {role === "OWNER" && <TrialBanner restaurantId={restaurantId} now={new Date().getTime()} />}
         {children}
       </AdminShell>
     </CurrentRestaurantProvider>

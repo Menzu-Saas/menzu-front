@@ -41,7 +41,8 @@ export default function PrivacyPage() {
     <ul>
       <li><strong>O restaurante</strong> do seu pedido, que precisa dos dados para atender e entregar.</li>
       <li><strong>Asaas</strong>, instituição de pagamento, para cobranças, estornos e contas de pagamento.</li>
-      <li><strong>Supabase</strong> (banco de dados e autenticação) e <strong>Render</strong> (hospedagem), que operam os sistemas em nosso nome.</li>
+      <li><strong>Supabase</strong> (banco de dados e autenticação), <strong>Vercel</strong> e <strong>Render</strong> (hospedagem), que operam os sistemas em nosso nome.</li>
+      <li><strong>ViaCEP</strong>, que recebe apenas o CEP digitado para preencher o endereço.</li>
       <li><strong>Photon/komoot</strong> (mapas baseados no OpenStreetMap), que recebe apenas as coordenadas ou o endereço digitado para encontrar o endereço ou o ponto da entrega, sem nome, telefone ou outros dados.</li>
       <li>Autoridades, quando exigido por lei ou ordem judicial.</li>
     </ul>
@@ -58,12 +59,19 @@ export default function PrivacyPage() {
 
     <h2>8. Seus direitos</h2>
     <p>Você pode pedir confirmação do tratamento, acesso, correção, anonimização ou eliminação de dados desnecessários, portabilidade, informação sobre compartilhamento e revisão de decisões, além de retirar consentimentos (art. 18 da LGPD). Para dados de um pedido, o pedido pode ser encaminhado ao restaurante responsável.</p>
+    <p>Com a sua conta, você mesmo <Link className="font-bold text-brand" href="/conta/dados">vê e baixa todos os dados que temos sobre você</Link> (em um arquivo) e pode excluir a conta, na página Meus dados.</p>
+
+    <h2>E-mails</h2>
+    <p>Enviamos apenas e-mails necessários ao serviço: confirmação de cadastro, recuperação de senha e avisos sobre pedidos e assinatura. Não enviamos propaganda nem compartilhamos seu e-mail com anunciantes. Se um dia enviarmos novidades, será só com o seu consentimento, e todo e-mail terá um link para sair da lista, que também fica em Meus dados.</p>
+
+    <h2>Avaliações</h2>
+    <p>As avaliações mostradas no Menzu são feitas por clientes reais, depois de um pedido concluído. Não publicamos avaliações geradas por inteligência artificial nem depoimentos inventados.</p>
 
     <h2>9. Encarregado de dados</h2>
     <p>Encarregado (DPO): {LEGAL.dpo} — {LEGAL.dpoEmail}. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
 
     <h2>10. Menores de idade</h2>
-    <p>O Menzu não é destinado a menores de 18 anos sem a supervisão de um responsável.</p>
+    <p>Só é possível criar conta com 12 anos ou mais (pedimos a data de nascimento no cadastro). Menores de 18 anos devem usar o Menzu com a supervisão de um responsável.</p>
 
     <h2>11. Alterações</h2>
     <p>Podemos atualizar esta política. A data no topo indica a versão em vigor, e mudanças relevantes serão avisadas.</p>

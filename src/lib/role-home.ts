@@ -20,7 +20,7 @@ export function homeForRole(role: MemberRole): string {
 }
 
 /** Routes protected by the proxy (redirect to /entrar?next=… when logged out). */
-export const PROTECTED_PREFIXES = ["/painel", "/cozinha", "/retirada", "/entregas", "/onboarding"] as const;
+export const PROTECTED_PREFIXES = ["/painel", "/cozinha", "/retirada", "/entregas", "/onboarding", "/conta"] as const;
 
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

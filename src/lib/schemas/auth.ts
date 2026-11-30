@@ -59,7 +59,8 @@ export const signupSchema = z.object({
     .string()
     .trim()
     .min(2, { error: "Informe seu nome." })
-    .max(80, { error: "O nome deve ter no máximo 80 caracteres." }),
+    .max(80, { error: "O nome deve ter no máximo 80 caracteres." })
+    .refine((v) => !/[<>{}\\`]/.test(v), { error: "Use apenas letras, números e pontuação comum no nome." }),
   email: emailSchema,
   password: newPassword,
   birthDate,
