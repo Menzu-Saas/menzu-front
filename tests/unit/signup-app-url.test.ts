@@ -20,7 +20,7 @@ const form = () => {
 };
 
 beforeEach(() => {
-  signUp.mockReset().mockResolvedValue({ data: { user: { identities: [] }, session: null }, error: null });
+  signUp.mockReset().mockResolvedValue({ data: { user: { identities: [{ id: "i" }] }, session: null }, error: null });
   vi.stubEnv("NODE_ENV", "production");
   vi.stubEnv("APP_URL", "");
   vi.stubEnv("VERCEL", "");

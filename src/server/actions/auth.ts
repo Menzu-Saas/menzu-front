@@ -7,6 +7,8 @@ import { parseMenzuError } from "@/lib/order-errors";
 import { authDefaultPath, homeForRole, RESTAURANT_ACCESS_PATH } from "@/lib/role-home";
 import { isCustomerCheckout, passwordResetHref } from "@/lib/customer-checkout";
 import { saveBuyerCpf } from "@/server/payments/cpf-vault";
+import { createServiceRoleClient } from "@/server/payments/service-client";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeNextPath } from "@/lib/safe-next";
 import {
   fieldErrors,
@@ -57,6 +59,14 @@ export async function signInAction(form: FormData): Promise<AuthActionResult> {
   redirect(destination === RESTAURANT_ACCESS_PATH ? await restaurantAccessDestination() : destination);
 }
 
+/** Whether an account already uses this e-mail (server only). Null when it cannot be checked. */
+async function emailRegistered(email: string): Promise<boolean | null> {
+  const service = createServiceRoleClient();
+  if (!service) return null;
+  const { data, error } = await (service as unknown as SupabaseClient).rpc("menzu_email_registered", { p_email: email });
+  return error ? null : data === true;
+}
+
 export async function signUpAction(form: FormData): Promise<AuthActionResult> {
   const input = {
     name: field(form, "name"),
@@ -78,6 +88,9 @@ export async function signUpAction(form: FormData): Promise<AuthActionResult> {
   }
   const next = requested ?? authDefaultPath();
 
+  // One account per e-mail: an e-mail that already has an account cannot sign up again (only after deletion).
+  if (await emailRegistered(parsed.data.email)) return invalid({ email: "Este e-mail já está cadastrado. Entre com ele ou use \"Esqueci minha senha\"." });
+
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -89,12 +102,12 @@ export async function signUpAction(form: FormData): Promise<AuthActionResult> {
   });
   if (error) {
     if (error.code === "weak_password") return invalid({ password: authErrorMessage(error) });
-    // Same answer as a new account, so nobody can find out which e-mails are registered.
-    if (error.code === "user_already_exists" || error.code === "email_exists") {
-      return { ok: true, status: "check_email", email: parsed.data.email };
-    }
+    if (error.code === "user_already_exists" || error.code === "email_exists") return invalid({ email: "Este e-mail já está cadastrado. Entre com ele ou use \"Esqueci minha senha\"." });
     return failure(authErrorMessage(error));
   }
+
+  // With e-mail confirmation on, Supabase answers an existing e-mail with a user without identities.
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return invalid({ email: "Este e-mail já está cadastrado. Entre com ele ou use \"Esqueci minha senha\"." });
 
   // Guarda o CPF cifrado para o checkout não pedir de novo. Um e-mail já existente volta como usuário
   // "ofuscado" (sem identities): nesse caso não gravamos nada. Falha aqui não derruba o cadastro:
@@ -109,7 +122,7 @@ export async function signUpAction(form: FormData): Promise<AuthActionResult> {
 
   // E-mail confirmation disabled: we already have a session.
   if (data.session) redirect(next);
-  // Confirmation enabled (also returned, obfuscated, for an existing e-mail — do not leak which).
+  // Confirmation enabled: the person confirms the e-mail before entering.
   return { ok: true, status: "check_email", email: parsed.data.email };
 }
 

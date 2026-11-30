@@ -5,6 +5,8 @@ const signUp = vi.fn();
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined, set: () => {}, delete: () => {} }) }));
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { signUp } }) }));
+const registered = vi.fn();
+vi.mock("@/server/payments/service-client", () => ({ createServiceRoleClient: () => ({ rpc: registered }) }));
 
 import { signUpAction } from "@/server/actions/auth";
 import { signupSchema } from "@/lib/schemas/auth";
@@ -19,13 +21,32 @@ const form = (name = "Pessoa de Teste") => {
   return data;
 };
 
-beforeEach(() => { vi.stubEnv("APP_URL", "https://menzu.example.com"); });
+beforeEach(() => {
+  vi.stubEnv("APP_URL", "https://menzu.example.com");
+  registered.mockReset().mockResolvedValue({ data: false, error: null });
+  signUp.mockReset().mockResolvedValue({ data: { user: { id: "u", identities: [{ id: "i" }] }, session: null }, error: null });
+});
 afterEach(() => vi.unstubAllEnvs());
 
 describe("segurança do cadastro", () => {
-  it("não revela que o e-mail já tem conta", async () => {
+  it("e-mail já cadastrado não cria outra conta (nem manda e-mail)", async () => {
+    registered.mockResolvedValue({ data: true, error: null });
+    expect(await signUpAction(form())).toMatchObject({ ok: false, fieldErrors: { email: expect.stringContaining("já está cadastrado") } });
+    expect(registered).toHaveBeenCalledWith("menzu_email_registered", { p_email: "existe@example.com" });
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it("se a conferência prévia falhar, a resposta do Supabase ainda barra o e-mail repetido", async () => {
+    registered.mockResolvedValue({ data: null, error: { message: "down" } });
+    signUp.mockResolvedValue({ data: { user: { id: "u", identities: [] }, session: null }, error: null });
+    expect(await signUpAction(form())).toMatchObject({ ok: false, fieldErrors: { email: expect.stringContaining("já está cadastrado") } });
     signUp.mockResolvedValue({ data: { user: null, session: null }, error: { code: "user_already_exists", message: "exists" } });
+    expect(await signUpAction(form())).toMatchObject({ ok: false, fieldErrors: { email: expect.stringContaining("já está cadastrado") } });
+  });
+
+  it("e-mail novo segue para a confirmação", async () => {
     expect(await signUpAction(form())).toEqual({ ok: true, status: "check_email", email: "existe@example.com" });
+    expect(signUp).toHaveBeenCalledOnce();
   });
 
   it("nome não aceita código", () => {
