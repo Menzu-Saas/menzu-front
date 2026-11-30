@@ -5,6 +5,8 @@
   ChefHat,
   Calculator,
   Armchair,
+  HandCoins,
+  UserRoundCheck,
   MonitorSmartphone,
   ShoppingBag,
   CreditCard,
@@ -32,6 +34,8 @@ export type NavKey =
   | "pdv"
   | "cash"
   | "salon"
+  | "recovery"
+  | "couriers"
   | "menu"
   | "addons"
   | "customers"
@@ -63,6 +67,8 @@ export const ADMIN_NAV: readonly AdminNavEntry[] = [
   { key: "addons", href: "/painel/complementos", label: "Complementos", icon: Layers, roles: MANAGEMENT_ROLES },
   { key: "customers", href: "/painel/clientes", label: "Clientes", icon: Users, roles: SERVICE_ROLES },
   { key: "coupons", href: "/painel/cupons", label: "Cupons", icon: Tag, roles: MANAGEMENT_ROLES },
+  { key: "couriers", href: "/painel/entregadores", label: "Entregadores", icon: UserRoundCheck, roles: MANAGEMENT_ROLES },
+  { key: "recovery", href: "/painel/recuperar", label: "Recuperador de vendas", icon: HandCoins, roles: MANAGEMENT_ROLES },
   { key: "delivery", href: "/painel/entrega", label: "Entrega", icon: Bike, roles: MANAGEMENT_ROLES },
   { key: "reports", href: "/painel/relatorios", label: "Relatórios", icon: ChartPie, roles: MANAGEMENT_ROLES },
   { key: "team", href: "/painel/equipe", label: "Equipe", icon: UserCog, roles: MANAGEMENT_ROLES },
@@ -77,7 +83,7 @@ export const ADMIN_NAV: readonly AdminNavEntry[] = [
  * ATTENDANT also run them). KITCHEN/DELIVERY never see the panel, so they never see this group.
  */
 export const OPERATION_NAV: readonly Omit<AdminNavEntry, "key">[] = [
-  { href: "/cozinha", label: "Cozinha", icon: ChefHat, roles: SERVICE_ROLES },
+  { href: "/cozinha", label: "Cozinha (KDS)", icon: ChefHat, roles: SERVICE_ROLES },
   { href: "/retirada", label: "Retirada", icon: ShoppingBag, roles: SERVICE_ROLES },
   { href: "/entregas", label: "Entregas", icon: Bike, roles: SERVICE_ROLES },
 ];

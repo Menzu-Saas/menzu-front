@@ -6,7 +6,7 @@ describe("admin nav", () => {
   it("lists every admin route for owners and managers", () => {
     const hrefs = navItemsFor("OWNER").map((i) => i.href);
     expect(hrefs).toEqual(ADMIN_NAV.map((e) => e.href));
-    expect(hrefs).toHaveLength(16);
+    expect(hrefs).toHaveLength(18);
     // Wallet and plan deal with money: owners only.
     expect(navItemsFor("MANAGER").map((i) => i.href)).toEqual(hrefs.filter((href) => href !== "/painel/carteira" && href !== "/painel/plano"));
   });

@@ -11,7 +11,7 @@ import { requireMemberOf } from "@/server/auth";
 const CASHIER = [...MANAGEMENT_ROLES, "ATTENDANT"] as const;
 
 export type CounterOrderResult =
-  | { ok: true; orderId: string; number: number; totalCents: number; paidNow: boolean; cashOpen: boolean }
+  | { ok: true; orderId: string; number: number; totalCents: number; paidNow: boolean; cashOpen: boolean; cashbackUsedCents: number }
   | { ok: false; error?: string; fieldErrors?: FieldErrors };
 
 const dbError = (error: unknown, fallback: string) => {
@@ -31,9 +31,9 @@ export async function createCounterOrderAction(rid: string, input: CounterOrderI
     p_paid_now: parsed.data.paidNow, p_paid_with: parsed.data.paidWith,
   });
   if (error || !data) return { ok: false, error: dbError(error, "Não foi possível gerar o pedido. Tente novamente.") };
-  const r = data as { order_id: string; number: number; total_cents: number; paid_now: boolean; cash_open: boolean };
+  const r = data as { order_id: string; number: number; total_cents: number; paid_now: boolean; cash_open: boolean; cashback_used_cents?: number };
   revalidatePath("/painel/pedidos");
-  return { ok: true, orderId: r.order_id, number: r.number, totalCents: r.total_cents, paidNow: r.paid_now, cashOpen: r.cash_open };
+  return { ok: true, orderId: r.order_id, number: r.number, totalCents: r.total_cents, paidNow: r.paid_now, cashOpen: r.cash_open, cashbackUsedCents: r.cashback_used_cents ?? 0 };
 }
 
 export type CashSummary =

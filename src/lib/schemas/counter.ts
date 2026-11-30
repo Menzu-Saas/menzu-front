@@ -13,6 +13,7 @@ export const counterOrderSchema = z.object({
   paidWith: z.enum(["CASH", "CARD", "PIX"]),
   paidNow: z.boolean(),
   changeForCents: z.number().int().min(0).max(100_000_00).nullable().optional(),
+  useCashback: z.boolean().optional(),
 }).refine((v) => v.type !== "DINE_IN" || Boolean(v.tableNumber), { message: "Informe o número da mesa.", path: ["tableNumber"] });
 
 export type CounterOrderInput = z.input<typeof counterOrderSchema>;
@@ -26,5 +27,6 @@ export function counterPayload(v: z.output<typeof counterOrderSchema>) {
     ...(v.notes ? { notes: v.notes } : {}),
     ...(v.paidWith === "CASH" && v.changeForCents ? { change_for_cents: v.changeForCents } : {}),
     items: v.items,
+    ...(v.useCashback ? { use_cashback: true } : {}),
   };
 }

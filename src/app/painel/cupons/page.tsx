@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { CouponsView } from "@/components/coupons/coupons-view";
+import { CashbackSettings } from "@/components/growth/cashback-settings";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CouponPerformance, CouponRow } from "@/components/coupons/types";
 import { parsePeriod, periodRange, type DashboardPeriod } from "@/lib/dashboard";
 import { COUPON_ROLES } from "@/lib/schemas/coupon";
@@ -61,8 +63,10 @@ export default async function CuponsPage({
   );
 
   const preview = rows.length === 0 && isPreviewRestaurant(restaurant);
+  const { data: cb } = await (supabase as unknown as SupabaseClient).from("restaurants").select("cashback_enabled,cashback_bps,cashback_min_order_cents").eq("id", restaurantId).maybeSingle();
   return <>
     {preview && <p className="mb-3 text-caption text-ink-muted">Dados de demonstração · somente visualização</p>}
+    <div className="mb-5"><CashbackSettings initial={{ enabled: Boolean(cb?.cashback_enabled), bps: cb?.cashback_bps ?? 500, minOrderCents: cb?.cashback_min_order_cents ?? 0 }} /></div>
     <CouponsView coupons={preview ? previewCoupons : rows} performance={performance} period={period} timeZone={clock.timezone} canUseAdvanced={canUseAdvanced} />
   </>;
 }

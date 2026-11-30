@@ -230,7 +230,7 @@ export function KitchenBoard({
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <OpsHeader eyebrow="Cozinha" restaurantName={restaurantName} connection={connection} clock={clock} showPanelLink={showPanelLink} />
+      <OpsHeader eyebrow="Cozinha · KDS" restaurantName={restaurantName} connection={connection} clock={clock} showPanelLink={showPanelLink} />
 
       <main className="mx-auto flex w-full max-w-container flex-1 flex-col gap-5 px-4 py-5 sm:px-5">
         {!loaded ? (

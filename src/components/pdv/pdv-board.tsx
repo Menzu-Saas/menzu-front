@@ -13,6 +13,8 @@ import { maskPhone } from "@/lib/phone";
 import type { FieldErrors } from "@/lib/schemas/auth";
 import { createCounterOrderAction } from "@/server/actions/counter";
 import { salonOrderAction } from "@/server/actions/salon";
+import { cashbackBalanceAction } from "@/server/actions/growth";
+import { isValidBrPhone, onlyDigits } from "@/lib/phone";
 import type { PublicCategory, PublicProduct } from "@/server/queries/public-menu";
 import { ProductImage } from "@/components/menu/product-image";
 import { ProductOptionsSheet } from "./product-options-sheet";
@@ -50,6 +52,8 @@ export function PdvBoard({ categories, cashOpen, salon }: {
   const [paid, setPaid] = useState<Paid>("CASH");
   const [paidNow, setPaidNow] = useState(true);
   const [given, setGiven] = useState("");
+  const [cashback, setCashback] = useState<{ phone: string; cents: number } | null>(null);
+  const [useCashback, setUseCashback] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [done, setDone] = useState<{ number: number; total: number; orderId: string; cashOpen: boolean; paidNow: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -65,6 +69,7 @@ export function PdvBoard({ categories, cashOpen, salon }: {
   const total = cartTotal(lines);
   const givenCents = given.trim() ? parseMoneyToCents(given) : null;
   const change = paid === "CASH" ? changeDue(total, givenCents) : null;
+  const cashbackAvailable = cashback && cashback.phone === onlyDigits(phone) ? cashback.cents : 0;
 
   function pick(p: PublicProduct) {
     const needsChoice = p.variants.some((v) => v.available) || p.addonGroups.length > 0;
@@ -89,15 +94,28 @@ export function PdvBoard({ categories, cashOpen, salon }: {
       }
       const res = await createCounterOrderAction(rid, {
         type, tableNumber: type === "DINE_IN" ? Number(table) || null : null, customerName: name, customerPhone: phone,
-        notes: notes || undefined, items: toItems(lines), paidWith: paid, paidNow,
+        notes: notes || undefined, items: toItems(lines), paidWith: paid, paidNow, useCashback: useCashback && cashbackAvailable > 0,
         changeForCents: paid === "CASH" && givenCents ? givenCents : null,
       });
       if (!res.ok) { setErrors({ ...(res.fieldErrors ?? {}), ...(res.error ? { _form: res.error } : {}) }); return; }
       setDone({ number: res.number, total: res.totalCents, orderId: res.orderId, cashOpen: res.cashOpen, paidNow: res.paidNow });
+      setUseCashback(false); setCashback(null);
       reset();
     });
   }
   useEffect(() => { submitRef.current = submit; });
+
+  // Cashback of the typed phone (counter only).
+  useEffect(() => {
+    const digits = onlyDigits(phone);
+    if (salon || !isValidBrPhone(digits)) return;
+    let stop = false;
+    const t = window.setTimeout(async () => {
+      const res = await cashbackBalanceAction(rid, digits).catch(() => null);
+      if (!stop) setCashback(res?.found && res.cents > 0 ? { phone: digits, cents: res.cents } : null);
+    }, 400);
+    return () => { stop = true; window.clearTimeout(t); };
+  }, [phone, rid, salon]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -186,6 +204,10 @@ export function PdvBoard({ categories, cashOpen, salon }: {
           <Input inputMode="tel" placeholder="(DDD) telefone" aria-label="Telefone do cliente" value={phone} onChange={(e) => setPhone(maskPhone(e.target.value))} invalid={Boolean(errors.customerPhone) || undefined} />
           <Input placeholder="Nome do cliente" aria-label="Nome do cliente" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} invalid={Boolean(errors.customerName) || undefined} />
         </div>}
+        {!salon && cashbackAvailable > 0 && <label className="mz-enter flex items-center justify-between gap-2 rounded-xl border border-success/30 bg-success-soft px-3 py-2 text-body-sm">
+          <span><strong>Cashback disponível:</strong> {formatMoney(cashbackAvailable)}</span>
+          <Switch checked={useCashback} onCheckedChange={setUseCashback} aria-label="Usar cashback neste pedido" />
+        </label>}
         {!salon && type === "DINE_IN" && <Input inputMode="numeric" placeholder="Número da mesa" aria-label="Número da mesa" value={table} onChange={(e) => setTable(e.target.value.replace(/\D/g, "").slice(0, 3))} invalid={Boolean(errors.tableNumber) || undefined} />}
 
         {!salon && <>

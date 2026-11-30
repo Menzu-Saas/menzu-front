@@ -10,6 +10,7 @@ import { ADMIN_ROLES } from "@/lib/role-home";
 import { getMemberships, requireMember } from "@/server/auth";
 import { countPendingOrders, getRestaurantClock } from "@/server/queries/dashboard";
 import { TrialBanner } from "@/components/plan/trial-banner";
+import { TrialCard } from "@/components/plan/trial-card";
 
 /** Admin shell for every /painel route: OWNER, MANAGER and ATTENDANT (others go to their own home). */
 export default async function PainelLayout({ children }: { children: ReactNode }) {
@@ -30,6 +31,7 @@ export default async function PainelLayout({ children }: { children: ReactNode }
 
   const footer = (
     <div className="flex flex-col gap-2.5">
+      {role === "OWNER" && <TrialCard restaurantId={restaurantId} now={new Date().getTime()} />}
       <StoreStatusCard
         status={restaurant.status}
         withinHours={hours.withinHours}
