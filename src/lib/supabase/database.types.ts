@@ -2577,6 +2577,8 @@ export type Database = {
       restaurants: {
         Row: {
           accepts_delivery: boolean
+          auto_accept_orders: boolean
+          auto_print_orders: boolean
           accepts_dine_in: boolean
           accepts_pickup: boolean
           accepts_scheduling: boolean
@@ -2612,6 +2614,8 @@ export type Database = {
         }
         Insert: {
           accepts_delivery?: boolean
+          auto_accept_orders?: boolean
+          auto_print_orders?: boolean
           accepts_dine_in?: boolean
           accepts_pickup?: boolean
           accepts_scheduling?: boolean
@@ -2647,6 +2651,8 @@ export type Database = {
         }
         Update: {
           accepts_delivery?: boolean
+          auto_accept_orders?: boolean
+          auto_print_orders?: boolean
           accepts_dine_in?: boolean
           accepts_pickup?: boolean
           accepts_scheduling?: boolean
@@ -3187,6 +3193,16 @@ export type Database = {
       }
     }
     Functions: {
+      request_custom_plan: {
+        Args: {
+          p_message: string
+          p_orders_per_month: number
+          p_phone: string
+          p_restaurant_id: string
+          p_units: number
+        }
+        Returns: string
+      }
       guest_order_review_state: {
         Args: { p_order_id: string; p_token: string; p_confirm: boolean }
         Returns: "unavailable" | "reviewed" | "awaiting_receipt" | "ready"

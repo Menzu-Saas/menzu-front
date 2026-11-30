@@ -305,3 +305,41 @@
 .mz-color-handle { border: 3px solid white; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 4px rgb(0 0 0 / 0.35); }
 .mz-color-hue::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 999px; background: currentColor; border: 3px solid white; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 4px rgb(0 0 0 / 0.35); }
 .mz-color-hue::-moz-range-thumb { width: 14px; height: 14px; border-radius: 999px; background: currentColor; border: 3px solid white; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 4px rgb(0 0 0 / 0.35); }
+
+/* ---------- Motion layer (Emil Kowalski rules: ease-out for enter, transform/opacity only, honour reduced motion) ---------- */
+@custom-variant hover-fine {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover { @slot; }
+  }
+}
+
+@layer components {
+  .mz-press { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .mz-press:active:not(:disabled) { transform: scale(0.97); }
+
+  /* Lists and cards entering: short fade + rise, staggered by --i. */
+  .mz-enter { animation: mz-enter 420ms cubic-bezier(0.23, 1, 0.32, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+
+  /* Success check: circle pops, the tick draws. */
+  .mz-check-pop { animation: mz-check-pop 460ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  .mz-check-draw { stroke-dasharray: 32; stroke-dashoffset: 32; animation: mz-check-draw 380ms 180ms cubic-bezier(0.77, 0, 0.175, 1) forwards; }
+  .mz-shake { animation: mz-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .mz-plan-card { transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 260ms cubic-bezier(0.23, 1, 0.32, 1); }
+    .mz-plan-card:hover { transform: translateY(-3px); }
+  }
+}
+
+@keyframes mz-enter { from { opacity: 0; transform: translateY(8px); } }
+@keyframes mz-check-pop { 0% { opacity: 0; transform: scale(0.6); } 60% { opacity: 1; transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes mz-check-draw { to { stroke-dashoffset: 0; } }
+@keyframes mz-shake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mz-press:active:not(:disabled) { transform: none; }
+  .mz-enter, .mz-check-pop, .mz-shake { animation: mz-fade-only 160ms ease-out both; }
+  .mz-check-draw { animation: none; stroke-dashoffset: 0; }
+  .mz-plan-card:hover { transform: none; }
+}
+@keyframes mz-fade-only { from { opacity: 0; } }
