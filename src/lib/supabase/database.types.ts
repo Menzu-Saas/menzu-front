@@ -3193,6 +3193,45 @@ export type Database = {
       }
     }
     Functions: {
+      cash_summary: {
+        Args: {
+          p_restaurant_id: string
+        }
+        Returns: Json
+      }
+      close_cash_session: {
+        Args: {
+          p_counted_cents: number
+          p_notes: string
+          p_restaurant_id: string
+        }
+        Returns: Json
+      }
+      add_cash_movement: {
+        Args: {
+          p_amount_cents: number
+          p_kind: string
+          p_note: string
+          p_restaurant_id: string
+        }
+        Returns: string
+      }
+      open_cash_session: {
+        Args: {
+          p_opening_cents: number
+          p_restaurant_id: string
+        }
+        Returns: string
+      }
+      create_counter_order: {
+        Args: {
+          p_paid_now: boolean
+          p_paid_with: string
+          p_payload: Json
+          p_restaurant_id: string
+        }
+        Returns: Json
+      }
       pickup_board: {
         Args: {
           p_restaurant_id: string

@@ -3,6 +3,8 @@
   Book,
   ChartNoAxesColumnIncreasing,
   ChefHat,
+  Calculator,
+  MonitorSmartphone,
   ShoppingBag,
   CreditCard,
   ChartPie,
@@ -26,6 +28,8 @@ export { MANAGEMENT_ROLES, SERVICE_ROLES };
 export type NavKey =
   | "overview"
   | "orders"
+  | "pdv"
+  | "cash"
   | "menu"
   | "addons"
   | "customers"
@@ -50,6 +54,8 @@ export interface AdminNavEntry {
 export const ADMIN_NAV: readonly AdminNavEntry[] = [
   { key: "overview", href: "/painel", label: "Visão geral", icon: ChartNoAxesColumnIncreasing, roles: MANAGEMENT_ROLES },
   { key: "orders", href: "/painel/pedidos", label: "Pedidos", icon: List, roles: SERVICE_ROLES },
+  { key: "pdv", href: "/painel/pdv", label: "Pedidos balcão (PDV)", icon: MonitorSmartphone, roles: SERVICE_ROLES },
+  { key: "cash", href: "/painel/caixa", label: "Frente de caixa", icon: Calculator, roles: SERVICE_ROLES },
   { key: "menu", href: "/painel/cardapio", label: "Cardápio", icon: Book, roles: MANAGEMENT_ROLES },
   { key: "addons", href: "/painel/complementos", label: "Complementos", icon: Layers, roles: MANAGEMENT_ROLES },
   { key: "customers", href: "/painel/clientes", label: "Clientes", icon: Users, roles: SERVICE_ROLES },
