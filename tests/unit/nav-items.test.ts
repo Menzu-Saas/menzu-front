@@ -6,13 +6,13 @@ describe("admin nav", () => {
   it("lists every admin route for owners and managers", () => {
     const hrefs = navItemsFor("OWNER").map((i) => i.href);
     expect(hrefs).toEqual(ADMIN_NAV.map((e) => e.href));
-    expect(hrefs).toHaveLength(15);
+    expect(hrefs).toHaveLength(16);
     // Wallet and plan deal with money: owners only.
     expect(navItemsFor("MANAGER").map((i) => i.href)).toEqual(hrefs.filter((href) => href !== "/painel/carteira" && href !== "/painel/plano"));
   });
 
   it("limits attendants to orders, the counter, the register and customers", () => {
-    expect(navItemsFor("ATTENDANT").map((i) => i.href)).toEqual(["/painel/pedidos", "/painel/pdv", "/painel/caixa", "/painel/clientes"]);
+    expect(navItemsFor("ATTENDANT").map((i) => i.href)).toEqual(["/painel/pedidos", "/painel/pdv", "/painel/caixa", "/painel/salao", "/painel/clientes"]);
     expect(canSeeDashboard("ATTENDANT")).toBe(false);
     expect(canSeeDashboard("MANAGER")).toBe(true);
   });

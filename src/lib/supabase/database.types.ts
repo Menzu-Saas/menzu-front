@@ -2578,6 +2578,8 @@ export type Database = {
         Row: {
           accepts_delivery: boolean
           auto_accept_orders: boolean
+          service_fee_bps: number
+          service_fee_enabled: boolean
           auto_print_orders: boolean
           accepts_dine_in: boolean
           accepts_pickup: boolean
@@ -2615,6 +2617,8 @@ export type Database = {
         Insert: {
           accepts_delivery?: boolean
           auto_accept_orders?: boolean
+          service_fee_bps?: number
+          service_fee_enabled?: boolean
           auto_print_orders?: boolean
           accepts_dine_in?: boolean
           accepts_pickup?: boolean
@@ -2652,6 +2656,8 @@ export type Database = {
         Update: {
           accepts_delivery?: boolean
           auto_accept_orders?: boolean
+          service_fee_bps?: number
+          service_fee_enabled?: boolean
           auto_print_orders?: boolean
           accepts_dine_in?: boolean
           accepts_pickup?: boolean
@@ -3193,6 +3199,52 @@ export type Database = {
       }
     }
     Functions: {
+      delete_tab: {
+        Args: {
+          p_restaurant_id: string
+          p_tab_id: string
+        }
+        Returns: undefined
+      }
+      create_tabs: {
+        Args: {
+          p_count: number
+          p_restaurant_id: string
+        }
+        Returns: number
+      }
+      close_check: {
+        Args: {
+          p_check_id: string
+          p_paid_with: string
+          p_restaurant_id: string
+          p_service_fee: boolean
+        }
+        Returns: Json
+      }
+      set_check_closing: {
+        Args: {
+          p_check_id: string
+          p_closing: boolean
+          p_restaurant_id: string
+        }
+        Returns: undefined
+      }
+      salon_order: {
+        Args: {
+          p_payload: Json
+          p_restaurant_id: string
+          p_tab_id: string
+          p_table_id: string
+        }
+        Returns: Json
+      }
+      salon_board: {
+        Args: {
+          p_restaurant_id: string
+        }
+        Returns: Json
+      }
       cash_summary: {
         Args: {
           p_restaurant_id: string
