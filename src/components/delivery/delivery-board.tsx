@@ -24,6 +24,8 @@ export interface DeliveryBoardProps {
   serverNow: number;
   showPanelLink: boolean;
   settings?: ReactNode;
+  /** Shows the "coming soon" cover and blocks the board (the top bar stays usable). */
+  locked?: boolean;
 }
 
 type Busy = Record<string, "status" | "payment">;
@@ -44,7 +46,7 @@ function Section({ title, icon, count, children }: { title: string; icon: typeof
 }
 
 /** /entregas: "Prontos para sair" → "Em rota" → "Entregues hoje", live through Supabase realtime (RLS). */
-export function DeliveryBoard({ restaurantId, restaurantName, timeZone, initialOrders, serverNow, showPanelLink, settings }: DeliveryBoardProps) {
+export function DeliveryBoard({ restaurantId, restaurantName, timeZone, initialOrders, serverNow, showPanelLink, settings, locked = false }: DeliveryBoardProps) {
   const [trackingOrder,setTrackingOrder]=useState<DeliveryOrder|null>(null);
   const [historyView, setHistoryView] = useState<"cards" | "list">("cards");
   const [historyPage, setHistoryPage] = useState(1);
@@ -222,7 +224,8 @@ export function DeliveryBoard({ restaurantId, restaurantName, timeZone, initialO
         actions={settings}
       />
 
-      <main className="mx-auto flex w-full max-w-container flex-1 flex-col gap-6 px-4 py-5 sm:px-5">
+      {locked && <ComingSoonOverlay />}
+      <main inert={locked || undefined} aria-hidden={locked || undefined} className="mx-auto flex w-full max-w-container flex-1 flex-col gap-6 px-4 py-5 sm:px-5">
         <p role="status" className="rounded-xl bg-surface-muted p-4 text-body-sm">Operação manual: confirme a saída, a entrega e o recebimento com o responsável e registre-os aqui. GPS e ofertas automáticas estão indisponíveis nesta BETA.</p>
         <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
           <Section title="Prontos para sair" icon={Store} count={sections.ready.length}>
@@ -276,6 +279,21 @@ export function DeliveryBoard({ restaurantId, restaurantName, timeZone, initialO
           if (!ok) throw new Error("advance failed");
         }}
       />
+    </div>
+  );
+}
+
+/** Covers the screen under the top bar: the delivery system is not available yet. The bar stays usable. */
+function ComingSoonOverlay() {
+  return (
+    <div role="dialog" aria-modal="false" aria-labelledby="entregas-soon-title"
+      className="fixed inset-x-0 top-16 bottom-0 z-30 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px] motion-safe:animate-[mz-fade-only_220ms_ease-out_both]">
+      <div className="mz-check-pop flex max-w-md flex-col items-center gap-3 rounded-3xl bg-surface p-7 text-center shadow-cta">
+        <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-brand-soft text-brand"><Bike size={28} aria-hidden /></span>
+        <h2 id="entregas-soon-title" className="text-heading">Entregas em breve</h2>
+        <p className="text-body-sm text-ink-muted">O sistema de entregas ainda não está disponível. Enquanto isso, acompanhe e finalize os pedidos de entrega pela tela de Pedidos.</p>
+        <a href="/painel/pedidos" className="mz-press mt-1 inline-flex min-h-11 items-center rounded-xl bg-ink px-5 font-bold text-white">Ir para Pedidos</a>
+      </div>
     </div>
   );
 }

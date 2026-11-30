@@ -2,6 +2,7 @@
 
 import { MessageCircle, Printer, SearchX, TriangleAlert } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { cn } from "@/lib/cn";
 import {
   Badge,
   Button,
@@ -50,6 +51,21 @@ export interface OrderDetailDrawerProps {
   onAction: (order: OrderDetail, action: BoardAction) => void;
   onCancel: (order: OrderDetail) => void;
 }
+
+type DrawerAddon = { id: string; group_name: string; option_name: string; quantity: number; unit_price_cents: number };
+
+/** Add-ons grouped as the customer chose them ("Adicionais", "Ponto da carne"...), in order. */
+function groupAddons(addons: DrawerAddon[]): { name: string; items: DrawerAddon[] }[] {
+  const groups: { name: string; items: DrawerAddon[] }[] = [];
+  for (const a of addons) {
+    const g = groups.find((x) => x.name === a.group_name);
+    if (g) g.items.push(a); else groups.push({ name: a.group_name, items: [a] });
+  }
+  return groups;
+}
+
+/** "Sem cebola", "Tirar picles": an option that removes something from the dish. */
+const isRemoval = (name: string) => /^(sem|tirar|retirar|remover)\b/i.test(name.trim());
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -287,34 +303,47 @@ export function OrderDetailDrawer({
                 </Badge>
               )}
               {order.notes && (
-                <p className="mt-1 rounded-xl bg-surface-sunken px-3.5 py-3 text-caption text-ink-secondary">
-                  <span className="font-bold">Observações:</span> {order.notes}
+                <p className="mt-1 rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-3 text-body-sm text-ink">
+                  <span className="font-extrabold">Observação do pedido:</span> {order.notes}
                 </p>
               )}
             </div>
           </Section>
 
-          <Section title="Itens">
-            <ul className="flex flex-col divide-y divide-line">
-              {order.items.map((item) => (
-                <li key={item.id} className="flex flex-col gap-1 py-2.5 first:pt-0">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-body text-ink">
-                      <span className="font-extrabold">{item.quantity}x</span> {item.product_name}
-                      {item.variant_name && <span className="text-ink-muted"> · {item.variant_name}</span>}
-                    </p>
-                    <span className="text-body-sm text-ink">{formatMoney(item.total_cents)}</span>
-                  </div>
-                  {item.addons.map((a) => (
-                    <p key={a.id} className="pl-5 text-caption text-ink-muted">
-                      + {a.quantity > 1 ? `${a.quantity}x ` : ""}
-                      {a.option_name}
-                      <span className="text-ink-faint"> · {a.group_name}</span>
-                    </p>
-                  ))}
-                  {item.notes && <p className="pl-5 text-caption text-ink-secondary">Obs.: {item.notes}</p>}
-                </li>
-              ))}
+          <Section title="Como o cliente quer">
+            <ul className="flex flex-col gap-2.5">
+              {order.items.map((item, index) => {
+                const groups = groupAddons(item.addons);
+                const custom = groups.length > 0 || Boolean(item.notes) || Boolean(item.variant_name);
+                return (
+                  <li key={item.id} className="mz-enter flex flex-col gap-2.5 rounded-2xl border border-line p-3.5" style={{ ["--i" as string]: index }}>
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="flex items-start gap-2.5 text-body text-ink">
+                        <span className="inline-flex min-w-8 items-center justify-center rounded-lg bg-ink px-1.5 py-0.5 text-body-sm font-extrabold text-white tabular-nums">{item.quantity}x</span>
+                        <span className="font-bold">{item.product_name}</span>
+                      </p>
+                      <span className="shrink-0 text-body-sm font-bold text-ink tabular-nums">{formatMoney(item.total_cents)}</span>
+                    </div>
+                    {item.variant_name && <p className="text-body-sm"><span className="text-ink-muted">Tamanho/opção:</span> <span className="font-bold">{item.variant_name}</span></p>}
+                    {groups.map((g) => (
+                      <div key={g.name} className="flex flex-col gap-1.5">
+                        <span className="text-caption font-bold uppercase tracking-wider text-ink-faint">{g.name}</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {g.items.map((a) => (
+                            <span key={a.id} className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-body-sm font-semibold",
+                              isRemoval(a.option_name) ? "border-danger/30 bg-danger-soft text-danger" : "border-brand-soft-border bg-brand-soft text-ink")}>
+                              {isRemoval(a.option_name) ? "−" : "+"} {a.quantity > 1 ? `${a.quantity}x ` : ""}{a.option_name}
+                              {a.unit_price_cents > 0 && <span className="text-caption font-normal text-ink-muted">{formatMoney(a.unit_price_cents * a.quantity)}</span>}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                    {item.notes && <p className="rounded-xl border border-warning/30 bg-warning-soft px-3 py-2 text-body-sm text-ink"><span className="font-extrabold">Pedido do cliente:</span> “{item.notes}”</p>}
+                    {!custom && <p className="text-caption text-ink-muted">Sem alterações: do jeito do cardápio.</p>}
+                  </li>
+                );
+              })}
             </ul>
             <div className="flex flex-col gap-2 rounded-2xl bg-surface-sunken p-3.5">
               <TotalsRow label="Subtotal" value={formatMoney(order.subtotal_cents)} />

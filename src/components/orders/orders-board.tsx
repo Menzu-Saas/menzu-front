@@ -43,6 +43,8 @@ export interface OrdersBoardProps {
   timeZone: string;
   /** Restaurant average prep time (minutes). */
   avgPrepMinutes: number;
+  /** Premium: open the receipt for printing as soon as an order is accepted. */
+  autoPrint?: boolean;
   /** "4 de outubro" (restaurant timezone). */
   dayLabel: string;
   initialOrders: BoardOrder[];
@@ -82,7 +84,7 @@ function LiveIndicator({ state }: { state: RealtimeState }) {
 }
 
 /** /painel/pedidos: reference P2 (header, chips, rows) + Kanban on desktop, realtime and the detail drawer. */
-export function OrdersBoard({ restaurantId, role, timeZone, avgPrepMinutes, dayLabel, initialOrders, initialOrderId, serverNow, devPayments }: OrdersBoardProps) {
+export function OrdersBoard({ restaurantId, role, timeZone, avgPrepMinutes, dayLabel, initialOrders, initialOrderId, serverNow, devPayments, autoPrint = false }: OrdersBoardProps) {
   const [orders, setOrders] = useState<BoardOrder[]>(() => sortBoardOrders(initialOrders));
   const [filter, setFilter] = useState<BoardFilterId>("all");
   const [view, setView] = useState<View>("kanban");
@@ -100,6 +102,18 @@ export function OrdersBoard({ restaurantId, role, timeZone, avgPrepMinutes, dayL
     ordersRef.current = orders;
     busyRef.current = busy;
   }, [openId, orders, busy]);
+
+  // Automatic printing: every order that reaches "accepted" while this screen is open is printed once.
+  useEffect(() => {
+    if (!autoPrint) return;
+    const KEY = "menzu:auto-printed";
+    let printed: string[] = [];
+    try { printed = JSON.parse(window.sessionStorage.getItem(KEY) ?? "[]"); } catch { printed = []; }
+    const fresh = orders.filter((o) => o.status === "CONFIRMED" && !o.id.startsWith(PREVIEW_ID) && !printed.includes(o.id));
+    if (fresh.length === 0) return;
+    for (const o of fresh) window.open(`/painel/pedidos/${o.id}/imprimir?autoprint=1`, "_blank", "noopener");
+    try { window.sessionStorage.setItem(KEY, JSON.stringify([...printed, ...fresh.map((o) => o.id)].slice(-200))); } catch { /* storage blocked */ }
+  }, [orders, autoPrint]);
 
   // Remembered view (desktop only; < lg always shows the list).
   useEffect(() => {

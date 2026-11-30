@@ -23,6 +23,7 @@ export default async function EntregasPage() {
       serverNow={now.getTime()}
       showPanelLink={(ADMIN_ROLES as readonly string[]).includes(role)}
       settings={<DeliverySettings />}
+      locked
     />
   );
 }

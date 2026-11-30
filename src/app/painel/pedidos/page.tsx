@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Search } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { OrdersBoard } from "@/components/orders/orders-board";
 import { formatDayLong } from "@/lib/order-board";
@@ -14,17 +15,31 @@ import { isUuid } from "@/lib/uuid";
 
 export const metadata: Metadata = { title: "Pedidos" };
 
+/** Whether the restaurant's plan includes a feature (read through the member's own session). */
+async function featureOn(restaurantId: string, key: string): Promise<boolean> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("restaurant_entitlements", { p_restaurant_id: restaurantId });
+  return Boolean((data as { features?: Record<string, { enabled?: boolean }> } | null)?.features?.[key]?.enabled);
+}
+
 /** Orders board (reference P2). KITCHEN has no RLS access to orders, so the board is admin roles only. */
 export default async function PedidosPage({ searchParams }: { searchParams: Promise<{ pedido?: string | string[]; referencia?: string | string[] }> }) {
   const { restaurantId, role, restaurant } = await requireMember(ADMIN_ROLES);
   const { pedido, referencia } = await searchParams;
-  const reference = typeof referencia === "string" ? referencia.trim().slice(0, 40) : "";
+  const reference = typeof referencia === "string" ? referencia.trim().replace(/^#/, "").slice(0, 40) : "";
   const selectedOrderId = isUuid(pedido) ? pedido : null;
   let matches: { id: string; number: number; status: OrderStatus }[] = [];
   let lookupError: string | null = null;
   if (reference) {
-    if (!/^[0-9a-f]{12}$/i.test(reference)) {
-      lookupError = "Informe os 12 caracteres da referência mostrada no cardápio.";
+    if (/^\d{1,9}$/.test(reference)) {
+      // Order number (#123): today's or any older one of this restaurant.
+      const supabase: SupabaseClient = await createSupabaseServerClient();
+      const { data, error } = await supabase.from("orders").select("id,number,status").eq("restaurant_id", restaurantId)
+        .eq("number", Number(reference)).order("created_at", { ascending: false }).limit(5);
+      if (error) lookupError = "Não foi possível buscar agora.";
+      else matches = (data ?? []) as typeof matches;
+    } else if (!/^[0-9a-f]{12}$/i.test(reference)) {
+      lookupError = "Digite o número do pedido (ex.: 123) ou a referência de 12 caracteres que aparece para o cliente.";
     } else {
       const supabase: SupabaseClient = await createSupabaseServerClient();
       const { data, error } = await supabase.rpc("find_guest_order_attempt", {
@@ -56,26 +71,25 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="flex flex-col gap-4">
-    <details open={Boolean(reference)} className="rounded-xl border border-line bg-surface p-4">
-      <summary className="cursor-pointer font-medium">Localizar pedido por referência</summary>
-      <form action="/painel/pedidos" className="mt-3 flex flex-wrap items-end gap-3">
-        <label className="grid gap-1 text-sm">
-          Referência da tentativa
-          <input name="referencia" maxLength={12} required pattern="[a-fA-F0-9]{12}" defaultValue={reference}
-            className="rounded-md border border-line px-3 py-2 font-mono" />
-        </label>
-        <button type="submit" className="rounded-md border border-line px-3 py-2 text-sm">Consultar</button>
+    <section aria-label="Buscar pedido" className="flex flex-col gap-2">
+      <form action="/painel/pedidos" role="search" className="flex w-full max-w-xl items-center gap-2 rounded-2xl border border-line bg-surface p-1.5 pl-3.5 focus-within:border-accent">
+        <Search size={18} aria-hidden className="shrink-0 text-ink-muted" />
+        <label htmlFor="busca-pedido" className="sr-only">Número do pedido ou referência</label>
+        <input id="busca-pedido" name="referencia" maxLength={13} defaultValue={reference} autoComplete="off"
+          placeholder="Buscar pelo nº do pedido ou pela referência do cliente"
+          className="min-w-0 flex-1 bg-transparent py-2 text-body-sm outline-none placeholder:text-ink-faint" />
+        <button type="submit" className="mz-press shrink-0 rounded-xl bg-ink px-4 py-2 text-body-sm font-bold text-white">Buscar</button>
       </form>
-      {reference && <div className="mt-3 text-sm" role="status">
-        {lookupError ?? (matches.length ? <ul className="space-y-1">
-          {matches.map((order) => <li key={order.id}>
-            <Link className="underline" href={`/painel/pedidos?pedido=${order.id}`}>
-              Pedido #{order.number} · {ORDER_STATUS_LABEL[order.status]}
-            </Link>
-          </li>)}
-        </ul> : "Nenhum pedido confirmado com essa referência nesta loja. Se o cliente ainda estiver aguardando, consulte novamente antes de pedir um novo envio.")}
+      {reference && <div role="status" className="mz-enter flex flex-wrap items-center gap-2 text-body-sm">
+        {lookupError ? <span className="text-danger">{lookupError}</span>
+          : matches.length ? matches.map((order) => <Link key={order.id} href={`/painel/pedidos?pedido=${order.id}`}
+              className="mz-press inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 font-bold hover-fine:bg-surface-muted">
+              Pedido #{order.number}<span className="font-normal text-ink-muted">{ORDER_STATUS_LABEL[order.status]}</span>
+            </Link>)
+          : <span className="text-ink-muted">Nenhum pedido encontrado. Se o cliente ainda está pagando, espere um pouco e busque de novo antes de pedir outro envio.</span>}
+        <Link href="/painel/pedidos" className="text-ink-muted underline">Limpar</Link>
       </div>}
-    </details>
+    </section>
     {examples.length > 0 && <p className="text-caption text-ink-muted">Pedidos marcados como Demo são fictícios e ficam apenas para visualização.</p>}
     <OrdersBoard
       key={`${restaurantId}:${selectedOrderId ?? ""}`}
@@ -83,6 +97,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
       role={role}
       timeZone={info.timezone}
       avgPrepMinutes={info.avg_prep_minutes}
+      autoPrint={Boolean(info.auto_print_orders) && await featureOn(restaurantId, "print.auto")}
       dayLabel={formatDayLong(now, info.timezone)}
       serverNow={now.getTime()}
       devPayments={false}
