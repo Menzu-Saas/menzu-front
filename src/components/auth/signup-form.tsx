@@ -1,12 +1,13 @@
 "use client";
 
-import { IdCard, Mail, MailCheck, UserRound } from "lucide-react";
+import { CalendarDays, IdCard, Mail, MailCheck, UserRound } from "lucide-react";
 import { useState, useTransition, type FormEvent } from "react";
 import { Button, FormField, Icon, Input } from "@/components/ui";
 import { formatCpf } from "@/lib/cpf";
-import { cpfSchema, fieldErrors, PASSWORD_MIN, signupSchema, type FieldErrors } from "@/lib/schemas/auth";
+import { cpfSchema, fieldErrors, MIN_AGE, signupSchema, type FieldErrors } from "@/lib/schemas/auth";
 import { signUpAction } from "@/server/actions/auth";
 import { FormAlert } from "./form-alert";
+import { PasswordChecklist } from "./password-checklist";
 import { PasswordInput } from "./password-input";
 import { TextLink } from "./text-link";
 
@@ -15,6 +16,7 @@ export function SignupForm({ next, loginHref, requireCpf = false }: { next?: str
   const [cpf, setCpf] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string>();
   const [sentTo, setSentTo] = useState<string>();
@@ -22,7 +24,7 @@ export function SignupForm({ next, loginHref, requireCpf = false }: { next?: str
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = signupSchema.safeParse({ name, email, password });
+    const parsed = signupSchema.safeParse({ name, email, password, birthDate });
     const cpfResult = requireCpf ? cpfSchema.safeParse(cpf) : null;
     if (!parsed.success || (cpfResult && !cpfResult.success)) {
       setErrors({
@@ -123,20 +125,31 @@ export function SignupForm({ next, loginHref, requireCpf = false }: { next?: str
           onChange={(e) => setEmail(e.target.value)}
         />
       </FormField>
-      <FormField
-        label="Senha"
-        htmlFor="password"
-        error={errors.password}
-        hint={`Mínimo de ${PASSWORD_MIN} caracteres.`}
-      >
-        <PasswordInput
-          name="password"
-          autoComplete="new-password"
-          placeholder="Crie uma senha"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
+      <FormField label="Data de nascimento" htmlFor="birthDate" error={errors.birthDate} hint={`É preciso ter ${MIN_AGE} anos ou mais.`}>
+        <Input
+          size="lg"
+          type="date"
+          name="birthDate"
+          autoComplete="bday"
+          leftIcon={CalendarDays}
+          max={new Date().toISOString().slice(0, 10)}
+          value={birthDate}
+          onChange={(e) => setBirthDate(e.target.value)}
         />
       </FormField>
+      <div className="flex flex-col gap-2">
+        <FormField label="Senha" htmlFor="password" error={errors.password}>
+          <PasswordInput
+            name="password"
+            autoComplete="new-password"
+            placeholder="Crie uma senha forte"
+            aria-describedby="password-rules"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </FormField>
+        <PasswordChecklist id="password-rules" value={password} />
+      </div>
       <Button type="submit" size="xl" block loading={pending}>
         Criar conta grátis
       </Button>

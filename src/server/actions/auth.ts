@@ -62,6 +62,7 @@ export async function signUpAction(form: FormData): Promise<AuthActionResult> {
     name: field(form, "name"),
     email: field(form, "email"),
     password: field(form, "password"),
+    birthDate: field(form, "birthDate"),
     next: field(form, "next"),
   };
   const parsed = signupSchema.safeParse(input);
@@ -82,7 +83,7 @@ export async function signUpAction(form: FormData): Promise<AuthActionResult> {
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      data: { full_name: parsed.data.name },
+      data: { full_name: parsed.data.name, birth_date: parsed.data.birthDate },
       emailRedirectTo: callbackUrl(await authAppUrl(), next),
     },
   });
@@ -146,6 +147,8 @@ export async function resetPasswordAction(form: FormData): Promise<AuthActionRes
     }
     return failure(authErrorMessage(error));
   }
+  // Whoever had the old password is signed out everywhere else (other browsers, phones).
+  await supabase.auth.signOut({ scope: "others" }).catch(() => null);
   (await cookies()).delete(RECOVERY_COOKIE);
   redirect(safeNextPath(field(form, "next")) ?? authDefaultPath());
 }

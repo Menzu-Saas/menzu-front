@@ -15,6 +15,7 @@ const form = () => {
   data.set("name", "Pessoa de Teste");
   data.set("email", "pessoa@example.com");
   data.set("password", "Teste-1234!");
+  data.set("birthDate", "1995-03-20");
   return data;
 };
 
@@ -33,6 +34,7 @@ describe("cadastro e o endereço público do site", () => {
     vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "menzu-front.vercel.app");
     await expect(signUpAction(form())).resolves.toMatchObject({ ok: true, status: "check_email" });
     expect(signUp.mock.calls[0]![0].options.emailRedirectTo).toMatch(/^https:\/\/menzu-front\.vercel\.app\/auth\/callback\?next=/);
+    expect(signUp.mock.calls[0]![0].options.data).toEqual({ full_name: "Pessoa de Teste", birth_date: "1995-03-20" });
   });
 
   it("APP_URL continua tendo prioridade", () => {

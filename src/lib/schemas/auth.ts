@@ -9,10 +9,45 @@ export const emailSchema = z
   .toLowerCase()
   .pipe(z.email({ error: "Informe um e-mail válido." }));
 
+/** Rules of a new password, in the order they are shown and checked. */
+export const PASSWORD_RULES = [
+  { key: "length", label: `${PASSWORD_MIN} caracteres ou mais`, test: (v: string) => v.length >= PASSWORD_MIN, error: `A senha deve ter pelo menos ${PASSWORD_MIN} caracteres.` },
+  { key: "upper", label: "Uma letra maiúscula", test: (v: string) => /\p{Lu}/u.test(v), error: "Use pelo menos uma letra maiúscula." },
+  { key: "lower", label: "Uma letra minúscula", test: (v: string) => /\p{Ll}/u.test(v), error: "Use pelo menos uma letra minúscula." },
+  { key: "digit", label: "Um número", test: (v: string) => /\d/.test(v), error: "Use pelo menos um número." },
+  { key: "symbol", label: "Um caractere especial (@ ! % #)", test: (v: string) => /[^\p{L}\d\s]/u.test(v), error: "Use pelo menos um caractere especial, como @ ! % #." },
+] as const;
+
+/** Each rule and whether the password meets it (for the live checklist). */
+export function passwordChecks(value: string) {
+  return PASSWORD_RULES.map((rule) => ({ key: rule.key, label: rule.label, ok: rule.test(value) }));
+}
+
 const newPassword = z
   .string()
-  .min(PASSWORD_MIN, { error: `A senha deve ter pelo menos ${PASSWORD_MIN} caracteres.` })
-  .max(72, { error: "A senha deve ter no máximo 72 caracteres." });
+  .max(72, { error: "A senha deve ter no máximo 72 caracteres." })
+  .superRefine((value, ctx) => {
+    const broken = PASSWORD_RULES.find((rule) => !rule.test(value));
+    if (broken) ctx.addIssue({ code: "custom", message: broken.error });
+  });
+
+/** Minimum age to create an account. */
+export const MIN_AGE = 12;
+
+/** Whole years between a YYYY-MM-DD birth date and today. */
+export function ageOn(birth: string, today = new Date()): number {
+  const [y, m, d] = birth.split("-").map(Number);
+  let age = today.getFullYear() - y!;
+  if (today.getMonth() + 1 < m! || (today.getMonth() + 1 === m! && today.getDate() < d!)) age--;
+  return age;
+}
+
+const birthDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Informe sua data de nascimento." })
+  .refine((v) => !Number.isNaN(new Date(v + "T12:00:00").getTime()), { error: "Informe uma data válida." })
+  .refine((v) => ageOn(v) <= 120, { error: "Informe uma data válida." })
+  .refine((v) => ageOn(v) >= MIN_AGE, { error: `É preciso ter ${MIN_AGE} anos ou mais para criar uma conta.` });
 
 export const loginSchema = z.object({
   email: emailSchema,
@@ -27,6 +62,7 @@ export const signupSchema = z.object({
     .max(80, { error: "O nome deve ter no máximo 80 caracteres." }),
   email: emailSchema,
   password: newPassword,
+  birthDate,
 });
 
 /** CPF exigido no cadastro feito a partir do checkout do comprador (necessário para cobranças Pix). */

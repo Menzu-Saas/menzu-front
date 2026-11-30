@@ -3,6 +3,7 @@ import { authErrorMessage } from "@/lib/auth-errors";
 import { safeNextPath } from "@/lib/safe-next";
 import {
   forgotPasswordSchema,
+  passwordChecks,
   loginSchema,
   resetPasswordSchema,
   signupSchema,
@@ -27,12 +28,34 @@ describe("auth schemas", () => {
     expect(r.email).toBe("dono@burgerhouse.test");
   });
 
-  it("signup requires name and password with at least 8 chars", () => {
-    expect(signupSchema.safeParse({ name: "Marina", email: "m@x.com", password: "12345678" }).success).toBe(true);
-    const short = signupSchema.safeParse({ name: "Marina", email: "m@x.com", password: "1234567" });
-    expect(short.success).toBe(false);
+  it("signup requires name, a strong password and a birth date of 12+", () => {
+    const base = { name: "Marina", email: "m@x.com", password: "Forte@123", birthDate: "2000-05-10" };
+    expect(signupSchema.safeParse(base).success).toBe(true);
+    const short = signupSchema.safeParse({ ...base, password: "Ab@1234" });
     expect(firstError(short)?.message).toBe("A senha deve ter pelo menos 8 caracteres.");
-    expect(signupSchema.safeParse({ name: " ", email: "m@x.com", password: "12345678" }).success).toBe(false);
+    expect(signupSchema.safeParse({ ...base, name: " " }).success).toBe(false);
+  });
+
+  it("strong password needs uppercase, lowercase, number and a symbol", () => {
+    const base = { name: "Marina", email: "m@x.com", birthDate: "2000-05-10" };
+    const msg = (password: string) => firstError(signupSchema.safeParse({ ...base, password }))?.message;
+    expect(msg("12345678")).toBe("Use pelo menos uma letra maiúscula.");
+    expect(msg("SENHA@123")).toBe("Use pelo menos uma letra minúscula.");
+    expect(msg("Senha@abc")).toBe("Use pelo menos um número.");
+    expect(msg("Senha1234")).toBe("Use pelo menos um caractere especial, como @ ! % #.");
+    expect(passwordChecks("Forte@123").every((c) => c.ok)).toBe(true);
+    expect(passwordChecks("abc").filter((c) => !c.ok).map((c) => c.key)).toEqual(["length", "upper", "digit", "symbol"]);
+  });
+
+  it("only people aged 12 or more can create an account", () => {
+    const base = { name: "Marina", email: "m@x.com", password: "Forte@123" };
+    const now = new Date();
+    const yearsAgo = (n: number, days = 0) => new Date(now.getFullYear() - n, now.getMonth(), now.getDate() + days).toISOString().slice(0, 10);
+    expect(signupSchema.safeParse({ ...base, birthDate: yearsAgo(12) }).success).toBe(true);
+    const young = signupSchema.safeParse({ ...base, birthDate: yearsAgo(12, 1) });
+    expect(firstError(young)?.message).toBe("É preciso ter 12 anos ou mais para criar uma conta.");
+    expect(signupSchema.safeParse({ ...base, birthDate: "" }).success).toBe(false);
+    expect(signupSchema.safeParse({ ...base, birthDate: "1890-01-01" }).success).toBe(false);
   });
 
   it("forgot password only needs an e-mail", () => {
@@ -46,6 +69,7 @@ describe("auth schemas", () => {
     expect(mismatch.success).toBe(false);
     expect(firstError(mismatch)?.path).toEqual(["confirm"]);
     expect(resetPasswordSchema.safeParse({ password: "short", confirm: "short" }).success).toBe(false);
+    expect(resetPasswordSchema.safeParse({ password: "senhafraca1", confirm: "senhafraca1" }).success).toBe(false);
   });
 });
 

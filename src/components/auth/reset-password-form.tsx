@@ -2,9 +2,10 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { Button, FormField } from "@/components/ui";
-import { fieldErrors, PASSWORD_MIN, resetPasswordSchema, type FieldErrors } from "@/lib/schemas/auth";
+import { fieldErrors, resetPasswordSchema, type FieldErrors } from "@/lib/schemas/auth";
 import { resetPasswordAction } from "@/server/actions/auth";
 import { FormAlert } from "./form-alert";
+import { PasswordChecklist } from "./password-checklist";
 import { PasswordInput } from "./password-input";
 
 export function ResetPasswordForm({ next }: { next?: string }) {
@@ -37,20 +38,19 @@ export function ResetPasswordForm({ next }: { next?: string }) {
     <form method="post" noValidate onSubmit={onSubmit} className="flex flex-col gap-4.5">
       {next && <input type="hidden" name="next" value={next} />}
       {formError && <FormAlert>{formError}</FormAlert>}
-      <FormField
-        label="Nova senha"
-        htmlFor="password"
-        error={errors.password}
-        hint={`Mínimo de ${PASSWORD_MIN} caracteres.`}
-      >
-        <PasswordInput
-          name="password"
-          autoComplete="new-password"
-          placeholder="Crie uma nova senha"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </FormField>
+      <div className="flex flex-col gap-2">
+        <FormField label="Nova senha" htmlFor="password" error={errors.password}>
+          <PasswordInput
+            name="password"
+            autoComplete="new-password"
+            placeholder="Crie uma nova senha forte"
+            aria-describedby="password-rules"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </FormField>
+        <PasswordChecklist id="password-rules" value={password} />
+      </div>
       <FormField label="Confirme a nova senha" htmlFor="confirm" error={errors.confirm}>
         <PasswordInput
           name="confirm"
