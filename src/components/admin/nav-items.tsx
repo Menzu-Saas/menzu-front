@@ -3,6 +3,7 @@
   Book,
   ChartNoAxesColumnIncreasing,
   ChefHat,
+  ShoppingBag,
   CreditCard,
   ChartPie,
   Layers,
@@ -68,6 +69,7 @@ export const ADMIN_NAV: readonly AdminNavEntry[] = [
  */
 export const OPERATION_NAV: readonly Omit<AdminNavEntry, "key">[] = [
   { href: "/cozinha", label: "Cozinha", icon: ChefHat, roles: SERVICE_ROLES },
+  { href: "/retirada", label: "Retirada", icon: ShoppingBag, roles: SERVICE_ROLES },
   { href: "/entregas", label: "Entregas", icon: Bike, roles: SERVICE_ROLES },
 ];
 

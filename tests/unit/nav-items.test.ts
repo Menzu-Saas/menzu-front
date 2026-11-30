@@ -22,9 +22,9 @@ describe("admin nav", () => {
     expect(navItemsFor("DELIVERY")).toEqual([]);
   });
 
-  it("links owners, managers and attendants to the kitchen and delivery screens", () => {
+  it("links owners, managers and attendants to the kitchen, pickup and delivery screens", () => {
     for (const role of ["OWNER", "MANAGER", "ATTENDANT"] as const) {
-      expect(operationNavFor(role).map((i) => i.href)).toEqual(["/cozinha", "/entregas"]);
+      expect(operationNavFor(role).map((i) => i.href)).toEqual(["/cozinha", "/retirada", "/entregas"]);
     }
     expect(operationNavFor("KITCHEN")).toEqual([]);
   });

@@ -3193,6 +3193,26 @@ export type Database = {
       }
     }
     Functions: {
+      pickup_board: {
+        Args: {
+          p_restaurant_id: string
+        }
+        Returns: Json
+      }
+      verify_pickup_code: {
+        Args: {
+          p_code: string
+          p_restaurant_id: string
+        }
+        Returns: Json
+      }
+      get_public_pickup: {
+        Args: {
+          p_order_id: string
+          p_token: string
+        }
+        Returns: Json
+      }
       request_custom_plan: {
         Args: {
           p_message: string

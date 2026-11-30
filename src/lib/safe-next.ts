@@ -7,7 +7,7 @@ export function safeNextPath(value: unknown): string | null {
   if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return null;
   if (/[\u0000-\u001f]/.test(value)) return null;
   const pathname = value.split(/[?#]/)[0];
-  const roots = ["/acessar", "/painel", "/cozinha", "/entregas", "/onboarding", "/convite", "/sem-restaurante", "/redefinir-senha"];
+  const roots = ["/acessar", "/painel", "/cozinha", "/retirada", "/entregas", "/onboarding", "/convite", "/sem-restaurante", "/redefinir-senha"];
   if (!roots.some((root) => pathname === root || pathname.startsWith(root + "/"))) return null;
   return value;
 }

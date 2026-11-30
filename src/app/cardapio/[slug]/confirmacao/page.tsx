@@ -12,6 +12,10 @@ import { PAYMENT_METHOD_LABEL } from "@/lib/order-board";
 import { formatClock } from "@/lib/opening-hours";
 import { getPublicRestaurant } from "@/server/queries/public-menu";
 import { OnlinePaymentBox } from "@/components/orders/online-payment-box";
+import { PickupPass } from "@/components/orders/pickup-pass";
+import { pickupQrPayload, type PickupPassState } from "@/lib/pickup";
+import { qrSvg } from "@/lib/qr";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const metadata={title:"Pedido enviado", robots:{index:false}, referrer:"no-referrer" as const};
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" as const };
 export default async function Confirmation({params,searchParams}:{params:Promise<{slug:string}>;searchParams:Promise<{id?:string}>}) {
@@ -27,6 +31,15 @@ export default async function Confirmation({params,searchParams}:{params:Promise
  const receivedByCustomer = order.type === "DELIVERY" && (reviewState === "ready" || reviewState === "reviewed");
  const status = receivedByCustomer ? "DELIVERED" : order.status;
  const restaurant = await getPublicRestaurant(slug);
+ // Pickup orders get a pass: QR + code that the restaurant scans to hand the order over.
+ let pickup: PickupPassState | null = null;
+ let pickupQr = "";
+ if (order.type === "PICKUP" && token) {
+   const supabase = await createSupabaseServerClient();
+   const { data } = await supabase.rpc("get_public_pickup", { p_order_id: id, p_token: token });
+   pickup = (data as unknown as PickupPassState | null) ?? null;
+   if (pickup?.code) pickupQr = await qrSvg(pickupQrPayload(pickup.code));
+ }
  const timezone = restaurant?.timezone ?? "America/Sao_Paulo";
  const pay = order.payment;
  const onlinePayment = pay && (pay.method === "PIX" || pay.method === "CARD_ONLINE") && order.status !== "CANCELLED" ? pay : null;
@@ -72,6 +85,7 @@ export default async function Confirmation({params,searchParams}:{params:Promise
          </section>}
          {onlinePayment && <OnlinePaymentBox method={onlinePayment.method as "PIX" | "CARD_ONLINE"} status={onlinePayment.status} pixCode={onlinePayment.pix_qr_code} pixImage={onlinePayment.pix_qr_base64} checkoutUrl={onlinePayment.checkout_url} totalLabel={formatMoney(order.total_cents)} />}
          {pay && pay.status === "PAID" && order.status === "CANCELLED" && <p role="status" className="rounded-3xl border border-line p-4 text-body-sm">Pedido cancelado. O estorno do pagamento foi solicitado e pode levar alguns dias para aparecer.</p>}
+         {pickup?.code && <PickupPass orderId={id} initial={pickup} qrSvg={pickupQr} />}
          <OrderProgress status={status} type={order.type} cancelReason={order.cancel_reason} />
          {delivery && active && <section className="flex items-center gap-3 rounded-3xl border border-line p-4">
            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand"><Bike size={24} /></span>
